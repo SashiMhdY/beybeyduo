@@ -85,7 +85,7 @@ T.forEach(x=>{ PH[x.n]={}; for(const k of ['blade','ratchet','bit']){ const p=x.
 function isMk(v){ return typeof v==='string'&&v.indexOf('idb:')===0; }
 const PHF=[['photoBlade','blade'],['photoRatchet','ratchet'],['photoBit','bit']];
 const IDB={p:null};
-function idbDb(){ if(!IDB.p) IDB.p=new Promise(res=>{ try{ const r=indexedDB.open('beybey',1);
+function idbDb(){ if(!IDB.p) IDB.p=new Promise(res=>{ try{ const r=indexedDB.open('beybeyduo',1);
   r.onupgradeneeded=()=>{ const d=r.result; if(!d.objectStoreNames.contains('photos')) d.createObjectStore('photos'); if(!d.objectStoreNames.contains('bak')) d.createObjectStore('bak'); };
   r.onsuccess=()=>res(r.result); r.onerror=()=>res(null); r.onblocked=()=>res(null); }catch(e){ res(null); } }); return IDB.p; }
 function idbTx(store,mode,fn){ return idbDb().then(db=>{ if(!db) throw 0; return new Promise((res,rej)=>{ const tx=db.transaction(store,mode); let out; try{ out=fn(tx.objectStore(store)); }catch(e){ rej(e); return; } tx.oncomplete=()=>res(out&&out.result!==undefined?out.result:undefined); tx.onerror=tx.onabort=()=>rej(tx.error); }); }); }

@@ -210,16 +210,16 @@ async function fmDel(){ const b=document.getElementById('f_del'); if(b.dataset.o
 function bkMsg(t){ const e=document.getElementById('bkmsg'); if(e) e.textContent=t; }
 function bkDone(){ try{ localStorage.setItem('arene_lastbk',String(Date.now())); localStorage.removeItem('arene_bkrem'); }catch(e){} }
 async function backupExport(){ try{ await PBOOT; }catch(e){}
-  const d=new Date(),pad=n=>String(n).padStart(2,'0'),name='beybey-sauvegarde-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.json';
+  const d=new Date(),pad=n=>String(n).padStart(2,'0'),name='beybeyduo-sauvegarde-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'.json';
   const data={app:'arene-beyblade',v:1,date:d.toISOString(),toupies:cLoad().map(o=>{ const c=Object.assign({},o); PHF.forEach(([f])=>{ if(isMk(c[f])){ const v=IM[c[f]]; if(v) c[f]=v; else delete c[f]; } }); return c; }),historique:hLoad(),masquees:hdLoad(),profil:PRF,amis:fLoad(),reglages:{theme:document.documentElement.dataset.theme==='futurl'?'futurl':'futur',bg:BGS[bgMode]?bgMode:'actuel'}};
   const file=new File([JSON.stringify(data)],name,{type:'application/json'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){ navigator.share({files:[file],title:'Sauvegarde Beybey'}).then(()=>{ bkDone(); bkMsg('Sauvegarde exportée.'); }).catch(()=>{}); return; }
+  if(navigator.canShare&&navigator.canShare({files:[file]})){ navigator.share({files:[file],title:'Sauvegarde BeyBeyDuo'}).then(()=>{ bkDone(); bkMsg('Sauvegarde exportée.'); }).catch(()=>{}); return; }
   try{ const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); bkDone(); bkMsg('Sauvegarde téléchargée : '+name); }catch(e){ bkMsg('Impossible de créer le fichier sur cet appareil.'); }
 }
 function backupImport(inp,done){
-  const f=inp.files&&inp.files[0]; if(!f) return; if(f.size>100e6){ bkMsg('Fichier trop gros pour une sauvegarde Beybey.'); inp.value=''; return; } const r=new FileReader();
+  const f=inp.files&&inp.files[0]; if(!f) return; if(f.size>100e6){ bkMsg('Fichier trop gros pour une sauvegarde BeyBeyDuo.'); inp.value=''; return; } const r=new FileReader();
   r.onload=async()=>{ let d; const wrote=[];
-    try{ d=JSON.parse(r.result); if(!d||typeof d!=='object'||d.app!=='arene-beyblade') throw 0; }catch(e){ bkMsg('Ce fichier n\'est pas une sauvegarde Beybey.'); inp.value=''; return; }
+    try{ d=JSON.parse(r.result); if(!d||typeof d!=='object'||d.app!=='arene-beyblade') throw 0; }catch(e){ bkMsg('Ce fichier n\'est pas une sauvegarde Beybey ni BeyBeyDuo.'); inp.value=''; return; }
     // Étape 1 : on prépare tout SANS toucher aux données existantes (seules les photos sont posées à part, et retirées si l'import échoue).
     // Étape 2 : on écrit tout d'un coup ; si une écriture échoue, on remet les anciennes valeurs.
     try{
@@ -416,7 +416,7 @@ function buildUI(){
     return `<div class="cr"><b class="${ca}">${f(x)}</b><span>${lab}${d?`<small>${d>0?'+':''}${d} pour ${esc(b.nm)}</small>`:''}</span><b class="${cb}">${f(y)}</b></div>`;
   };
   const rows=[row('Poids',a.w,b.w,true,' g'),...(a.S[0]+a.S[1]+a.S[2]+b.S[0]+b.S[1]+b.S[2]>0?[row('Attaque',a.S[0],b.S[0],true),row('Défense',a.S[1],b.S[1],true),row('Stamina',a.S[2],b.S[2],true)]:[]),row('Hauteur',a.h,b.h,false),row('Dash',a.dash,b.dash,true),row('Burst',a.burst,b.burst,true)].join('');
-  return a.html+b.html+`<div class="pcard cmp"><div class="sl">Comparatif</div><div class="ch"><span style="color:var(--pa)">${esc(a.nm)}</span><span style="color:var(--pink)">${esc(b.nm)}</span></div>${rows}</div>`
+  return '<div class="bdw">'+a.html+b.html+'</div>'+`<div class="pcard cmp"><div class="sl">Comparatif</div><div class="ch"><span style="color:var(--pa)">${esc(a.nm)}</span><span style="color:var(--pink)">${esc(b.nm)}</span></div>${rows}</div>`
     +`<div class="bfw"><button class="go" onclick="bfAsk()">Lancer un combat : ${esc(a.nm)} contre ${esc(b.nm)}</button><div class="mut note bfl">Attaque, Défense et Stamina n'apparaissent que si tu les as saisies : elles sont au dos des boîtes, à recopier à la main dans la fiche de la toupie (Modifier). <a href="#" onclick="st.view='collection';setTab('toupies');return false">Aller à mes toupies</a></div></div>`;
 }
 function bfAsk(){

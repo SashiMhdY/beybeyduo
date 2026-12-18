@@ -43,7 +43,7 @@ function homeUI(){
   const nT=T.length, nH=hLoad().length, nF=Object.keys(fLoad()).length, dark=(document.documentElement.dataset.theme||'futur')!=='futurl';
   const b=(k,l,s)=>`<button class="hmb" onclick="homeGo('${k}')"><span>${l}</span><small>${s}</small></button>`;
   return `<div class="hmx"><div class="hm-top">${hmMe()}<div class="hm-r"><button class="hm-ic" onclick="homeTheme()" aria-label="${dark?'Passer en thème clair':'Passer en thème sombre'}">${dark?IC_MOON:IC_SUN}</button></div></div>
-    <div class="hm-logo" role="heading" aria-level="1">BEYBEY</div>
+    <div class="hm-logo" role="heading" aria-level="1">BEYBEY<span class="duo">DUO</span></div>
     <div class="hm-arena"><canvas id="hstg" aria-hidden="true"></canvas></div>
     <button class="go hm-go" onclick="setTab('match')">MATCH</button>
     <div class="hm-grid"><div class="hm-cl">${b('toupies','Collection',nT+' toupies')}${b('build','Build','assembler')}${b('hist','Historique',nH+' matchs')}</div><div class="hm-cr">${b('pf','Profil',esc(PRF.n||'—'))}${b('fr','Amis',nF+(nF>1?' amis':' ami'))}${b('opts','Options','sauvegarde')}</div></div></div>`;

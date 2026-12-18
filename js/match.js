@@ -107,7 +107,7 @@ function matchUI(){
   const rules=`<div class="rules"><label>Premier à<select onchange="mSet('target',+this.value)">${opt([3,4,5,7,10].map(v=>[v,v+' points']),M.target)}</select></label><label>Série<select onchange="mSet('bo',+this.value)">${opt([[1,'Match unique'],[3,'BO3'],[5,'BO5'],[7,'BO7']],M.bo||1)}</select></label></div>`;
   const note=M.mode==='tournoi'?'<div class="mut note">3 toupies par joueur, une par round, chacune une seule fois. Fin après 3 rounds ou au score.</div>':'';
   const players=[0,1].map(p=>`<div class="pcard p${p}" style="--pc:${PCOL[p]}"><input class="nm" value="${esc(M.names[p])}" oninput="mName(${p},this.value)" aria-label="Nom du joueur ${p+1}">${p===0?'<div class="menote" id="meNote">'+meNoteHTML()+'</div>':'<div class="menote" id="fnote1">'+frChip(1)+'</div>'}${Array.from({length:n},(_,s)=>slotUI(p,s)).join('')}<div class="pqr"><button class="chip" onclick="scOpen(${p})">Scanner</button><button class="chip" onclick="qrSlots(${p})">Partager</button></div></div>`).join('');
-  return '<div class="top">'+modes+rules+'</div>'+note+'<div class="pls">'+players+'</div>'+(slotsOk()?'':`<div class="mut note nsl">Ajoute une toupie à chaque emplacement pour lancer le match.</div>`)+`<div class="act"><button class="go" onclick="startMatch()" ${slotsOk()?'':'disabled'}>Lancer le match</button></div>`+histUI(M.mode);
+  return '<div class="top">'+modes+rules+(typeof vidMatchChips==='function'?vidMatchChips():'')+'</div>'+note+'<div class="pls">'+players+'</div>'+(slotsOk()?'':`<div class="mut note nsl">Ajoute une toupie à chaque emplacement pour lancer le match.</div>`)+`<div class="act"><button class="go" onclick="startMatch()" ${slotsOk()?'':'disabled'}>Lancer le match</button></div>`+histUI(M.mode);
 }
 
 const fmt=ms=>{const t=Math.floor(ms/100),s=Math.floor(t/10);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')+'.'+(t%10);};
@@ -126,6 +126,7 @@ function startMatch(){
   G={M,tour,bo:M.bo||1,wins:[0,0],mn:1,cw:-1,sw:-1,round:1,score:[0,0],hist:[],used:[[],[]],cur:[0,0],pick:[null,null],t:0,t0:0,
      max:tour?Math.min(3,M.rounds||3):M.rounds,phase:tour?'pick':'ready',ready:[false,false]};
   document.getElementById('ov').classList.add('show'); arena(); goLandscape();
+  if(typeof vidMatchStart==='function') vidMatchStart();
 }
 function goLandscape(){
   try{
@@ -145,7 +146,7 @@ function askQuit(){
   const t=LT('Quitter ?'); b.classList.add('ask'); b.textContent=t;
   setTimeout(()=>{ if(Date.now()-QT>=3400){ QT=0; if(b.isConnected){ b.classList.remove('ask'); b.textContent='✕'; } } },3500);
 }
-function stopMatch(){ leaveLandscape(); run++; stopTimer(); try{ speechSynthesis.cancel(); }catch(e){} document.getElementById('ov').classList.remove('show'); G=null; if(st.tab==='match') draw(); }
+function stopMatch(){ if(typeof vidMatchStop==='function') vidMatchStop(); leaveLandscape(); run++; stopTimer(); try{ speechSynthesis.cancel(); }catch(e){} document.getElementById('ov').classList.remove('show'); G=null; if(st.tab==='match') draw(); }
 function pickSlot(p,s){ G.pick[p]=s; arena(); }
 function confirmPick(){ G.cur=[G.pick[0],G.pick[1]]; G.ready=[false,false]; G.phase='ready'; arena(); }
 
@@ -167,8 +168,12 @@ function side(p){
   return `<div class="side s${p} p${p}" style="--pc:${PCOL[p]}"><div class="pnm pn2">${esc(G.M.names[p])}</div><div class="si"><div class="pnm">${esc(G.M.names[p])}</div>${img(r.img)}<div class="bn">${esc(r.blade)}</div><div class="bs">${r.name===r.blade?'':esc(r.name)}</div><div class="sc">${G.score[p]}</div></div>${ctl}</div>`;
 }
 const SND={};
-function loadSnd(){ ['p1','p2','sc','nul','next','cd'].forEach(k=>{ try{ const a=new Audio('sons/'+(k==='cd'&&LANG!=='fr'?'cd_en':k)+'.mp3'); a.preload='auto'; SND[k]=a; }catch(e){} }); }
-function playSnd(k){ if(!st.son||!SND[k]) return; try{ SND[k].currentTime=0; const r=SND[k].play(); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }
+/* BeyBeyDuo : pas de voix d'annonceur (extraites de la série, non reprises) ; sons de synthèse et voix de l'appareil à la place.
+   Pour remettre des fichiers, ajoute-les dans sons/ et liste leurs noms dans SONS. */
+const SONS=[];
+const SND_BIP={p1:[880,.12],p2:[990,.12],sc:[1320,.22,.45],nul:[330,.3],next:[740,.14]};
+function loadSnd(){ SONS.forEach(k=>{ try{ const a=new Audio('sons/'+(k==='cd'&&LANG!=='fr'?'cd_en':k)+'.mp3'); a.preload='auto'; SND[k]=a; }catch(e){} }); }
+function playSnd(k){ if(!st.son) return; if(!SND[k]){ const b=SND_BIP[k]; if(b) beep(b[0],b[1],b[2]); return; } try{ SND[k].currentTime=0; const r=SND[k].play(); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }
 loadSnd();
 function setReady(p){
   if(!G||G.phase!=='ready') return;
@@ -449,23 +454,39 @@ function arena(){
   if(G.phase==='pick') return pickUI();
   const h=G.hist[G.hist.length-1];
   const last=h?(h.p>=0?`${esc(G.M.names[h.p])} +${h.pts}${h.k?' · '+FL(h.k):''}`:'Round nul'):'';
-  const mid={
-    ready:`<canvas id="stg"></canvas><div class="mut">Quand vous êtes prêts, appuyez chacun sur <b>Prêt</b> : le 3, 2, 1 part tout seul</div>`,
-    fight:`<canvas id="stg"></canvas><button class="chip" onclick="nul()">Round nul</button>`,
-    scored:`<button class="chip" onclick="undo()">Annuler</button><canvas id="stg"></canvas><div class="bn2">${last}</div><div class="row2"><button class="go sm" onclick="nextRound()">Round suivant</button></div>`,
-    over:`<div class="win">${winText()}</div>${G.bo>1?`<div class="bn2">${esc(G.M.names[0])} ${G.wins[0]} – ${G.wins[1]} ${esc(G.M.names[1])}</div>`:''}<button class="chip" onclick="undo()">Annuler</button><canvas id="stg"></canvas><div class="row2"><button class="chip" onclick="stopMatch()">Fermer</button><button class="chip" onclick="rsShow()">Partager</button>${G.bo>1&&G.sw<0?'<button class="go sm" onclick="nextMatch()">Match suivant</button>':'<button class="go sm" onclick="startMatch()">Rejouer</button>'}</div>`
+  /* BeyBeyDuo : la caméra (ou le ralenti du round) prend la place de l'animation quand la vidéo est activée */
+  const STG=(typeof vidStage==='function'&&vidStage())||'<canvas id="stg"></canvas>';
+  const VCH=typeof vidChips==='function'?vidChips():'';
+  const fd=document.documentElement.classList.contains('fold');
+  const goOver=G.bo>1&&G.sw<0?'<button class="go sm" onclick="nextMatch()">Match suivant</button>':'<button class="go sm" onclick="startMatch()">Rejouer</button>';
+  const serie=G.bo>1?`<div class="bn2">${esc(G.M.names[0])} ${G.wins[0]} – ${G.wins[1]} ${esc(G.M.names[1])}</div>`:'';
+  /* arène posée : en fin de round, l'écran du haut affiche, les boutons passent dans la moitié basse */
+  const bot=fd&&(G.phase==='scored'||G.phase==='over');
+  const mid=bot?{
+    scored:`${STG}<div class="bn2">${last}</div>`,
+    over:`<div class="win">${winText()}</div>${serie}${STG}`
+  }[G.phase]:{
+    ready:`${STG}<div class="mut">Quand vous êtes prêts, appuyez chacun sur <b>Prêt</b> : le 3, 2, 1 part tout seul</div>`,
+    fight:`${STG}<button class="chip" onclick="nul()">Round nul</button>`,
+    scored:`<button class="chip" onclick="undo()">Annuler</button>${STG}<div class="bn2">${last}</div><div class="row2"><button class="go sm" onclick="nextRound()">Round suivant</button></div>`,
+    over:`<div class="win">${winText()}</div>${serie}<button class="chip" onclick="undo()">Annuler</button>${STG}<div class="row2">${VCH}<button class="chip" onclick="stopMatch()">Fermer</button><button class="chip" onclick="rsShow()">Partager</button>${goOver}</div>`
   }[G.phase];
+  const botH=!bot?'':G.phase==='scored'
+    ?`<div class="bot"><button class="go" onclick="nextRound()">Round suivant</button><div class="bot2"><button class="chip" onclick="undo()">Annuler le point</button>${VCH}</div></div>`
+    :`<div class="bot">${goOver.replace('go sm','go')}<div class="bot2"><button class="chip" onclick="undo()">Annuler</button><button class="chip" onclick="rsShow()">Partager</button>${VCH}<button class="chip" onclick="stopMatch()">Fermer</button></div></div>`;
   /* tableau des scores (affiché en haut quand le téléphone est en portrait) : nom + score de chaque joueur, chrono au milieu */
   const sbp=p=>`<div class="sbp p${p}" style="--pc:${PCOL[p]}"><span class="pnm">${esc(G.M.names[p])}</span><b class="sc">${G.score[p]}</b><small>${esc(cur(p).blade)}</small></div>`;
   const tmH=G.phase==='fight'?`<div class="tm" id="tm">${fmt(Date.now()-G.t0)}</div>`:G.phase==='scored'?`<div class="tm">${fmt(G.t)}</div>`:'';
   const sb=`<div class="sb">${sbp(0)}${tmH}${sbp(1)}</div>`;
-  setOv(`<div class="arena${G.phase==='over'?' fin':''}${document.documentElement.classList.contains('fold')?' fd':''}"><div class="ahd">${xbtn}<span>${G.bo>1?'BO'+G.bo+' · '+G.wins[0]+'–'+G.wins[1]+' · Match '+G.mn+' · ':''}Round ${G.round}${G.max?' sur '+G.max:''}</span><span>Premier à ${G.M.target}</span></div><div class="mid">${sb}${mid}</div>${side(0)}${side(1)}</div>`);
+  setOv(`<div class="arena${G.phase==='over'?' fin':''}${document.documentElement.classList.contains('fold')?' fd':''}"><div class="ahd">${xbtn}<span>${G.bo>1?'BO'+G.bo+' · '+G.wins[0]+'–'+G.wins[1]+' · Match '+G.mn+' · ':''}Round ${G.round}${G.max?' sur '+G.max:''}</span><span>Premier à ${G.M.target}</span></div><div class="mid">${sb}${mid}</div>${bot?botH:side(0)+side(1)}</div>`);
   mountStage();
+  if(typeof vidMount==='function') vidMount();
 }
 const cdc=p=>{ const r=cur(p); return `<div class="cdc p${p}" style="--pc:${PCOL[p]}"><div class="cdp"><div class="pnm">${esc(G.M.names[p])}</div>${img(r.img)}</div><div class="cdn"><div class="bn">${esc(r.blade)}</div><div class="bs">${r.name===r.blade?'':esc(r.name)}</div></div></div>`; };
 async function launch(){
   if(!G||G.phase!=='ready') return;
   const id=++run; G.phase='count';
+  if(typeof vidRecStart==='function') vidRecStart();
   if(G.tour) G.cur.forEach((s,p)=>{ if(!G.used[p].includes(s)) G.used[p].push(s); });
   setOv('<div class="cd" id="cd" onclick="cancelCount()"><div class="rays"></div><div class="flash"></div><div class="cdw">'+cdc(0)+'<div class="ringw"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rd" cx="50" cy="50" r="49.5"/><circle class="rt" cx="50" cy="50" r="46"/><circle class="rg" id="rg" cx="50" cy="50" r="46" pathLength="100"/></svg><div id="big"></div></div><div class="cdvs">VS</div>'+cdc(1)+'</div><div class="lines"><i></i><i></i></div></div>');
   const big=document.getElementById('big'), cd=document.getElementById('cd'), rg=document.getElementById('rg');
@@ -495,7 +516,8 @@ async function launch(){
 }
 function cancelCount(){
   if(!G||G.phase!=='count') return;
-  run++; try{ speechSynthesis.cancel(); }catch(e){} try{ SND.cd.pause(); }catch(e){}
+  run++; try{ speechSynthesis.cancel(); }catch(e){} try{ SND.cd&&SND.cd.pause(); }catch(e){}
+  if(typeof vidRecCancel==='function') vidRecCancel();
   if(G.tour) G.cur.forEach((s,p)=>{ const i=G.used[p].lastIndexOf(s); if(i>=0) G.used[p].splice(i,1); });
   G.ready=[false,false]; G.phase='ready'; arena();
 }

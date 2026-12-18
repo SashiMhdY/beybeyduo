@@ -667,3 +667,66 @@ html.fold .act{bottom:var(--sp-2)}
 
 /* scanner : bouton caméra avant/arrière, aperçu en miroir pour la caméra avant */
 .scw video.mir{transform:scaleX(-1)}.scf{justify-self:center;height:44px;padding:0 var(--sp-4)}
+
+/* ===================== BeyBeyDuo ===================== */
+.hm-logo .duo{color:var(--pink);margin-left:.06em}
+/* caméra cachée qui sert de source au score incrusté */
+.vsrc{position:fixed;left:0;top:0;width:16px;height:16px;opacity:.01;pointer-events:none;z-index:-1}
+/* caméra en direct / ralenti du round, à la place de l'animation */
+.cam{position:relative;flex:1 1 0;min-height:120px;width:100%;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--border)}
+.mid>.cam{align-self:stretch}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cam video.mir{transform:scaleX(-1)}
+.cam video.vrp{object-fit:contain}
+.vrec,.vtag{position:absolute;top:8px;left:10px;font:700 12px/1 var(--font);letter-spacing:.1em;text-transform:uppercase;color:#fff;padding:5px 8px;border-radius:6px}
+.vrec{background:rgba(220,0,40,.88);padding-left:20px}
+.vrec::before{content:"";position:absolute;left:8px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:#fff;animation:vrb 1s steps(2) infinite}
+@keyframes vrb{50%{opacity:0}}
+.vtag{background:rgba(0,0,0,.6);border:0;cursor:pointer}
+.vphb{position:absolute;top:6px;right:8px;border:0;border-radius:8px;padding:8px 14px;font:700 13px/1 var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink,#000);background:var(--accent);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+html.fold .vpl video{max-height:calc(var(--ht,50vh) * .55)}
+.vch{display:contents}
+.vmc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-2) var(--sp-4) 0}
+.vmc .chip{height:40px}
+/* hauteur de la caméra : portrait (écran fermé) et paysage */
+.arena:not(.pickv):not(.fd) .mid>.cam{min-height:90px}
+@media (orientation:landscape){ .arena:not(.fd) .mid>.cam{flex:none;height:min(46vh,340px);width:min(100%,560px);justify-self:center} }
+/* arène posée (pli) : la caméra remplit la moitié haute */
+.arena.fd .mid>.cam{flex:1 1 0;min-height:0;width:100%}
+@media (orientation:landscape){ .arena.fd .mid>.cam{grid-column:2;grid-row:2;height:100%;width:min(60vw,100%)} }
+/* arène posée en fin de round : gros boutons dans la moitié basse */
+.arena.fd .bot{grid-column:1/-1;grid-row:3;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:var(--sp-2);min-height:0;padding:var(--sp-2) var(--sp-2) calc(var(--sp-2) + env(safe-area-inset-bottom,0px))}
+.arena.fd .bot>.go{height:100%;min-height:64px;max-width:none;width:100%;margin:0;font-size:var(--fs-xl)}
+.arena.fd .bot2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+.arena.fd .bot2 .chip{height:56px;width:100%;margin:0;justify-content:center;padding:0 6px}
+/* message flottant */
+.vtoast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);width:max-content;max-width:min(92vw,520px);background:var(--surface,#111);color:var(--text,#fff);border:1px solid var(--border);border-radius:12px;padding:12px 16px;font:var(--fw-medium) var(--fs-sm)/1.35 var(--font);box-shadow:0 8px 30px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:9999}
+.vtoast.show{opacity:1;transform:translate(-50%,0)}
+/* Mes vidéos */
+.vlist{display:grid;gap:var(--sp-2);margin:var(--sp-3) 0}
+.vcard{display:grid;grid-template-columns:128px minmax(0,1fr);grid-template-areas:"t i" "t b";gap:6px var(--sp-3);align-items:center;padding:var(--sp-2);border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
+.vth{grid-area:t;position:relative;width:128px;aspect-ratio:16/9;border:0;padding:0;border-radius:8px;overflow:hidden;background:#000;cursor:pointer}
+.vth video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.vth span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:22px;text-shadow:0 0 8px #000}
+.vinf{grid-area:i;min-width:0}
+.vinf b{display:block;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vinf small{display:block;color:var(--text-2);font-size:var(--fs-xs);line-height:1.35}
+.vbt{grid-area:b;display:flex;gap:6px;flex-wrap:wrap}
+.vbt .chip{height:36px!important}
+.vpl{background:#000;border-radius:12px;overflow:hidden;margin:var(--sp-3) 0}
+.vpl video{display:block;width:100%;max-height:60vh}
+.vfa{display:grid;gap:var(--sp-2)}
+.vfa .chip{width:100%;justify-content:center}
+.vrt{display:flex;gap:6px;justify-content:center}
+.vrt .chip{flex:1;height:40px}
+@media (min-width:700px){ .vlist{grid-template-columns:1fr 1fr} }
+/* Déplié à plat (écran intérieur 7,6 pouces) : on profite de la largeur */
+.bdw{display:contents}
+@media (min-width:600px){
+ .pls{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3);margin:0 var(--sp-4) var(--sp-3)}.pls .pcard{margin:0}
+}
+@media (min-width:820px) and (orientation:landscape) and (min-height:521px){
+ .hdr,.sub,#ctl,#main{max-width:880px}
+ .bdw{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3);margin:0 var(--sp-4)}
+ .bdw>*{margin-left:0!important;margin-right:0!important;min-width:0}
+}

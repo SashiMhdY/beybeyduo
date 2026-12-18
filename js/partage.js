@@ -1,5 +1,5 @@
 /* ===== Partage par QR (toupie ou deck) + réception ===== */
-const QRB='https://bqni.github.io/beybey/';
+const QRB='https://sashimhdy.github.io/beybeyduo/';
 const LIBS={};
 function libLoad(src,test){ if(test()) return Promise.resolve(true); return LIBS[src]||(LIBS[src]=new Promise(res=>{ const e=document.createElement('script'); e.src=src; e.onload=()=>res(test()); e.onerror=()=>{ LIBS[src]=null; res(false); }; document.head.appendChild(e); })); }
 const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -34,7 +34,7 @@ async function qrShow(list){
   const rows=list.map(d=>{ const r=resolve(descSlot(d)); return `<div class="rcr">${img(r.img,'sm')}<div><b>${esc(r.name)}</b><div class="mut">${r.w} g</div></div></div>`; }).join('');
   shOpen(`<div class="fwrap"><div class="fh"><h2>${!list.length?LT('Ma fiche ami'):list.length>1?LT('Partager mon deck'):LT('Partager ma toupie')}</h2><button class="chip sq" onclick="fmClose()" aria-label="Fermer">✕</button></div>
     <div class="qrbox" role="img" aria-label="QR code">${svg}</div>
-    <div class="mut note qrn">${!list.length?LT('Ton ami ouvre Beybey, va dans Amis (depuis l\'accueil) et touche Scanner. Il reçoit ton nom et tes stats.'):LT('Ton ami ouvre Beybey, va dans Match et touche Scanner.')}${PRF.n?'':' '+LT('Ajoute ton nom dans Profil pour qu\'il s\'affiche chez lui.')}</div>
+    <div class="mut note qrn">${!list.length?LT('Ton ami ouvre BeyBeyDuo (ou Beybey), va dans Amis (depuis l\'accueil) et touche Scanner. Il reçoit ton nom et tes stats.'):LT('Ton ami ouvre BeyBeyDuo (ou Beybey), va dans Match et touche Scanner.')}${PRF.n?'':' '+LT('Ajoute ton nom dans Profil pour qu\'il s\'affiche chez lui.')}</div>
     <div class="rcl">${rows}</div>
     <div class="fact"><button class="chip" onclick="qrSend()">${LT('Envoyer le lien')}</button><button class="chip" onclick="fmClose()">${LT('Fermer')}</button></div></div>`);
 }
@@ -78,8 +78,8 @@ function scFlip(){ if(!SCN) return; SCN.f=SCN.f==='user'?'environment':'user'; t
 /* réception */
 let RC=null;
 function rcOpen(code,p){
-  let d; try{ d=JSON.parse(b64d(code)); }catch(e){ return shMsg(LT('QR non reconnu'),LT('Ce QR ne vient pas de Beybey.')); }
-  if(!d||typeof d!=='object') return shMsg(LT('QR non reconnu'),LT('Ce QR ne vient pas de Beybey.'));
+  let d; try{ d=JSON.parse(b64d(code)); }catch(e){ return shMsg(LT('QR non reconnu'),LT('Ce QR ne vient pas de BeyBeyDuo ni de Beybey.')); }
+  if(!d||typeof d!=='object') return shMsg(LT('QR non reconnu'),LT('Ce QR ne vient pas de BeyBeyDuo ni de Beybey.'));
   if(sid(d.i)&&(p===-1||!(Array.isArray(d.t)&&d.t.length))){
     /* scanné depuis le menu Match : le nom de l'ami s'écrit directement dans la case du joueur */
     if((p===0||p===1)&&sid(d.i)!==PRF.id&&ss(d.n,20).trim()){ fUpsert(sid(d.i),ss(d.n,20).trim(),stClean(d.st),avOk(d.a)); rcWho(p,ss(d.n,20).trim(),sid(d.i)); fmClose(); if(st.tab!=='match') setTab('match'); else drawMatch(); return; }
@@ -96,13 +96,13 @@ function rcOpen(code,p){
     <div class="fact"><button class="go sm" onclick="rcPlay()">${LT('Jouer avec')}</button><button class="chip" onclick="rcAdd(this)">${LT('Ajouter à ma collection')}</button></div><div class="mut note" id="rcm" aria-live="polite"></div></div>`);
 }
 function pasteOpen(){ shOpen(`<div class="fwrap"><div class="fh"><h2>${LT('Coller un lien')}</h2><button class="chip sq" onclick="fmClose()" aria-label="Fermer">✕</button></div>
-  <div class="fhelp">${LT('Colle ici le lien Beybey que tu as reçu (matchs, toupie ou fiche ami).')}</div>
+  <div class="fhelp">${LT('Colle ici le lien BeyBeyDuo ou Beybey que tu as reçu (matchs, toupie ou fiche ami).')}</div>
   <input class="nm" id="pst" placeholder="https://…#r=…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${LT('Lien')}" onkeydown="if(event.key==='Enter'){event.preventDefault();pasteGo();}">
   <div class="mut note bmsg" id="pstm" aria-live="polite"></div>
   <div class="fact"><button class="go sm" onclick="pasteGo()">${LT('Ouvrir')}</button><button class="chip" onclick="fmClose()">${LT('Fermer')}</button></div></div>`);
   setTimeout(()=>{ const e=document.getElementById('pst'); if(e) e.focus(); },60); }
 function pasteGo(){ const e=document.getElementById('pst'), m=e&&e.value.match(/#([sr])=([A-Za-z0-9_-]+)/);
-  if(!m){ const x=document.getElementById('pstm'); if(x) x.textContent=LT('Ce lien ne vient pas de Beybey.'); return; }
+  if(!m){ const x=document.getElementById('pstm'); if(x) x.textContent=LT('Ce lien ne vient pas de BeyBeyDuo ni de Beybey.'); return; }
   fmClose(); if(m[1]==='r') rrOpen(m[2]); else rcOpen(m[2],-1); }
 function frRecv(d){
   const id=sid(d.i), nm=ss(d.n,20).trim()||LT('Invité'), S=stClean(d.st), g=S&&S[0];
@@ -226,13 +226,13 @@ async function rsShow(){
   shOpen(`<div class="fwrap"><div class="fh"><h2>${LT('Partager la session')}</h2><button class="chip sq" onclick="fmClose()" aria-label="Fermer">✕</button></div>
     <div class="fhelp">${names.map(esc).join(', ')} · ${list.length} match${list.length>1?'s':''}${list.length<all.length?' ('+LT('les plus récents')+')':''}</div>
     <div class="qrbox" role="img" aria-label="QR code">${svg}</div>
-    <div class="mut note qrn">${LT('Chaque joueur ouvre Beybey, va dans Match, touche Scanner et vise ce QR. Il récupère seulement ses matchs.')}</div>
+    <div class="mut note qrn">${LT('Chaque joueur ouvre BeyBeyDuo (ou Beybey), va dans Match, touche Scanner et vise ce QR. Il récupère seulement ses matchs.')}</div>
     <div class="fact"><button class="chip" onclick="qrSend()">${LT('Envoyer le lien')}</button><button class="chip" onclick="fmClose()">${LT('Fermer')}</button></div></div>`);
 }
 let RR=null;
 function rrMe(){ const P=RR.d.p; let i=P.findIndex(p=>p[0]&&p[0]===PRF.id); if(i<0&&PRF.n) i=P.findIndex(p=>nz(p[1])===nz(PRF.n)); if(i<0) i=P.findIndex(p=>(PRF.al||[]).includes(nz(p[1]))); return i; }
 async function rrOpen(code){
-  let d=await unpackJ(code); if(!d||typeof d!=='object'||d.v!==2||!Array.isArray(d.m)||!Array.isArray(d.p)) return shMsg(LT('QR non reconnu'),LT('Ce QR ne vient pas de Beybey.'));
+  let d=await unpackJ(code); if(!d||typeof d!=='object'||d.v!==2||!Array.isArray(d.m)||!Array.isArray(d.p)) return shMsg(LT('QR non reconnu'),LT('Ce QR ne vient pas de BeyBeyDuo ni de Beybey.'));
   const P=d.p.slice(0,12).map(p=>[sid(Array.isArray(p)&&p[0]),ss(Array.isArray(p)&&p[1],20)]);
   d={v:2,n:ss(d.n,20),i:sid(d.i),a:avOk(d.a),st:stClean(d.st),p:P,m:d.m.slice(0,60).filter(Array.isArray).map(x=>[nid(x[0]),x[1]?1:0,nn(x[2]),nn(x[3]),nn(x[4]),nn(x[5]),nn(x[6]),nn(x[7]),nn(x[8]),nn(x[9],-1),nn(x[10],-1),sl(x[11]),sl(x[12])]).filter(x=>P[x[9]]&&P[x[10]])};
   RR={d,from:d.n.trim()||LT('Invité'),me:undefined}; rrRender();

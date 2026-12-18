@@ -57,11 +57,13 @@ function endRound(){
 function score(p,pts,k){
   if(!G||G.phase!=='fight') return;
   G.score[p]+=pts; G.hist.push({p,pts,k,t:Date.now()-G.t0});
+  if(typeof vidRoundEnd==='function') vidRoundEnd();
   playSnd('sc'); buzz(50); endRound();
 }
-function nul(){ if(!G||G.phase!=='fight') return; playSnd('nul'); G.hist.push({p:-1,pts:0,t:Date.now()-G.t0}); endRound(); }
+function nul(){ if(!G||G.phase!=='fight') return; playSnd('nul'); G.hist.push({p:-1,pts:0,t:Date.now()-G.t0}); if(typeof vidRoundEnd==='function') vidRoundEnd(); endRound(); }
 function undo(){
   if(!G||G.phase==='fight'||!G.hist.length) return;
+  if(typeof vidUndo==='function') vidUndo();
   if(G.hid){ histDel(G.hid); G.hid=null; }
   if(G.phase==='over'&&G.bo>1&&G.cw>=0){ G.wins[G.cw]--; G.cw=-1; G.sw=-1; }
   const h=G.hist.pop(); if(h.p>=0) G.score[h.p]-=h.pts;
@@ -83,7 +85,7 @@ function beep(f,d,v){
   }catch(e){}
 }
 function say(txt,lang){
-  if(!st.voix||!('speechSynthesis' in window)) return;
+  if(!st.son||!st.voix||!('speechSynthesis' in window)) return;
   try{ const u=new SpeechSynthesisUtterance(txt); u.lang=lang; u.rate=1.05; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){}
 }
 function buzz(p){ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} }

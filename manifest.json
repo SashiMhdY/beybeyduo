@@ -1,6 +1,6 @@
 {
- "name": "Beybey · Arène Beyblade",
- "short_name": "Beybey",
+ "name": "BeyBeyDuo · Arène Beyblade",
+ "short_name": "BeyBeyDuo",
  "start_url": "./",
  "display": "standalone",
  "background_color": "#05080A",
@@ -19,7 +19,7 @@
  ],
  "id": "./",
  "lang": "fr",
- "description": "Collection Beyblade X, builds et matchs entre amis.",
+ "description": "Arène Beyblade X pour iPhone Duo : matchs filmés, collection et builds.",
  "scope": "./",
  "orientation": "any",
  "categories": [
