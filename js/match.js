@@ -168,9 +168,8 @@ function side(p){
   return `<div class="side s${p} p${p}" style="--pc:${PCOL[p]}"><div class="pnm pn2">${esc(G.M.names[p])}</div><div class="si"><div class="pnm">${esc(G.M.names[p])}</div>${img(r.img)}<div class="bn">${esc(r.blade)}</div><div class="bs">${r.name===r.blade?'':esc(r.name)}</div><div class="sc">${G.score[p]}</div></div>${ctl}</div>`;
 }
 const SND={};
-/* BeyBeyDuo : pas de voix d'annonceur (extraites de la série, non reprises) ; sons de synthèse et voix de l'appareil à la place.
-   Pour remettre des fichiers, ajoute-les dans sons/ et liste leurs noms dans SONS. */
-const SONS=[];
+/* sons de Beybey (sons/) ; si un fichier manque, bip de synthèse à la place */
+const SONS=['p1','p2','sc','nul','next','cd'];
 const SND_BIP={p1:[880,.12],p2:[990,.12],sc:[1320,.22,.45],nul:[330,.3],next:[740,.14]};
 function loadSnd(){ SONS.forEach(k=>{ try{ const a=new Audio('sons/'+(k==='cd'&&LANG!=='fr'?'cd_en':k)+'.mp3'); a.preload='auto'; SND[k]=a; }catch(e){} }); }
 function playSnd(k){ if(!st.son) return; if(!SND[k]){ const b=SND_BIP[k]; if(b) beep(b[0],b[1],b[2]); return; } try{ SND[k].currentTime=0; const r=SND[k].play(); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }

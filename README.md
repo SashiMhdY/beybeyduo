@@ -12,7 +12,6 @@ Version de [Beybey](https://github.com/bqni/beybey) (par bqni) pensée pour l'**
 - **Mes vidéos** (Options ou écran Match) : revoir, envoyer dans Photos, supprimer.
 - Réglages vidéo : caméra avant ou arrière, micro, 720p ou 1080p, score incrusté dans l'image.
 - **Déplié à plat** : joueurs et builds côte à côte sur le grand écran.
-- Pas de voix d'annonceur (extraites de la série dans Beybey) : sons de synthèse et voix de l'appareil.
 
 Le reste vient de Beybey : collection et catalogue, builds, matchs simples et 3v3, historique, profil, amis et partage par QR. Les liens et QR de Beybey s'ouvrent aussi dans BeyBeyDuo.
 

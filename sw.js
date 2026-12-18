@@ -1,10 +1,11 @@
 // BeyBeyDuo : mode hors ligne. Le site s'ouvre sans internet après une première visite.
 // Réseau d'abord (tu as toujours la dernière version), cache en secours.
-const CACHE = 'beybeyduo-v3';
+const CACHE = 'beybeyduo-v4';
 // Cœur de l'appli : doit être complet, sinon la mise à jour est refusée et l'ancienne version reste active (pas d'appli à moitié à jour).
 const CORE = ['./', 'index.html', 'style.css', 'boot.js', 'js/langue.js', 'js/fond.js', 'js/donnees.js', 'js/interface.js', 'js/collection.js', 'js/profil.js', 'js/partage.js', 'js/match.js', 'js/historique.js', 'js/video.js', 'js/accueil.js', 'data.js', 'catalogue.js', 'catalogue-ajouts.js', 'ph.js','stats.js', 'lib/qrcode.js', 'lib/jsQR.js', 'manifest.json'];
 // Le reste est mis en cache au mieux : s'il manque, l'appli marche quand même (réseau d'abord).
 const EXTRA = ['CREDITS.txt', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
+  'sons/cd.mp3', 'sons/cd_en.mp3', 'sons/next.mp3', 'sons/nul.mp3', 'sons/p1.mp3', 'sons/p2.mp3', 'sons/sc.mp3',
   'fonts/inter-latin-400-normal.woff2', 'fonts/inter-latin-500-normal.woff2', 'fonts/inter-latin-600-normal.woff2', 'fonts/chakra-petch-latin-400-normal.woff2', 'fonts/chakra-petch-latin-500-normal.woff2', 'fonts/chakra-petch-latin-600-normal.woff2', 'fonts/chakra-petch-latin-700-normal.woff2'].concat(Array.from({length:16},(_,i)=>'avatars/a'+String(i+1).padStart(2,'0')+'.webp'));
 const fresh = u => new Request(u, { cache: 'reload' });
 

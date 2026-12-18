@@ -750,3 +750,6 @@ html.fold .vpl video{max-height:calc(var(--ht,50vh) * .55)}
 .ahd .vcb .vcl{font-weight:inherit}
 .arena:not(.pickv):not(.fd) .ahd .vcb{height:30px;padding:0 8px}
 @media (max-width:519px){ .ahd .vcb .vcl{display:none} }
+/* scores symétriques même sans chrono (avant le premier lancer) : joueur 1 à gauche, joueur 2 à droite, chrono au milieu */
+.arena .sb>.sbp.p0{grid-column:1}.arena .sb>.sbp.p1{grid-column:3}.arena .sb>.tm{grid-column:2}
+.arena.fd.fdv .sb>.sbp.p0{grid-column:1}.arena.fd.fdv .sb>.sbp.p1{grid-column:3}

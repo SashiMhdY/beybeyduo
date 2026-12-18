@@ -22,9 +22,9 @@ Données et images de pièces (ph.js, stats.js, catalogue-ajouts.js, photos/cat)
 Avatars (avatars/)
   Images générées avec ChatGPT (OpenAI), choisies et retouchées pour l'appli.
 
-Sons
-  BeyBeyDuo ne reprend pas les voix d'annonceur de Beybey (extraites de la série) : le décompte utilise des sons
-  de synthèse et la voix de l'appareil.
+Sons (sons/)
+  Repris de Beybey (bqni). Voix d'annonceur extraite d'un épisode de la série, utilisée à titre de fan. Elle reste
+  la propriété de ses ayants droit et sera retirée sur simple demande.
 
 Polices (fonts/)
   Chakra Petch et Inter, licence SIL Open Font License 1.1 (textes dans fonts/LICENSE-*.txt).
