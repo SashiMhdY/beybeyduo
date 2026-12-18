@@ -457,7 +457,7 @@ function arena(){
   /* BeyBeyDuo : la caméra (ou le ralenti du round) prend la place de l'animation quand la vidéo est activée */
   const STG=(typeof vidStage==='function'&&vidStage())||'<canvas id="stg"></canvas>';
   const VCH=typeof vidChips==='function'?vidChips():'';
-  const fd=document.documentElement.classList.contains('fold');
+  const sp=typeof arenaSplit==='function'?arenaSplit():(document.documentElement.classList.contains('fold')?'h':''), fd=!!sp;
   const goOver=G.bo>1&&G.sw<0?'<button class="go sm" onclick="nextMatch()">Match suivant</button>':'<button class="go sm" onclick="startMatch()">Rejouer</button>';
   const serie=G.bo>1?`<div class="bn2">${esc(G.M.names[0])} ${G.wins[0]} – ${G.wins[1]} ${esc(G.M.names[1])}</div>`:'';
   /* arène posée : en fin de round, l'écran du haut affiche, les boutons passent dans la moitié basse */
@@ -478,7 +478,7 @@ function arena(){
   const sbp=p=>`<div class="sbp p${p}" style="--pc:${PCOL[p]}"><span class="pnm">${esc(G.M.names[p])}</span><b class="sc">${G.score[p]}</b><small>${esc(cur(p).blade)}</small></div>`;
   const tmH=G.phase==='fight'?`<div class="tm" id="tm">${fmt(Date.now()-G.t0)}</div>`:G.phase==='scored'?`<div class="tm">${fmt(G.t)}</div>`:'';
   const sb=`<div class="sb">${sbp(0)}${tmH}${sbp(1)}</div>`;
-  setOv(`<div class="arena${G.phase==='over'?' fin':''}${document.documentElement.classList.contains('fold')?' fd':''}"><div class="ahd">${xbtn}<span>${G.bo>1?'BO'+G.bo+' · '+G.wins[0]+'–'+G.wins[1]+' · Match '+G.mn+' · ':''}Round ${G.round}${G.max?' sur '+G.max:''}</span><span>Premier à ${G.M.target}</span></div><div class="mid">${sb}${mid}</div>${bot?botH:side(0)+side(1)}</div>`);
+  setOv(`<div class="arena${G.phase==='over'?' fin':''}${fd?' fd':''}${sp==='v'?' fdv':''}"><div class="ahd">${xbtn}<span>${G.bo>1?'BO'+G.bo+' · '+G.wins[0]+'–'+G.wins[1]+' · Match '+G.mn+' · ':''}Round ${G.round}${G.max?' sur '+G.max:''}</span><span>Premier à ${G.M.target}</span></div><div class="mid">${sb}${mid}</div>${bot?botH:side(0)+side(1)}</div>`);
   mountStage();
   if(typeof vidMount==='function') vidMount();
 }
