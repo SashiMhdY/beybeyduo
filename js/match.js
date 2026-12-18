@@ -147,7 +147,7 @@ function askQuit(){
   const t=LT('Quitter ?'); b.classList.add('ask'); b.textContent=t;
   setTimeout(()=>{ if(Date.now()-QT>=3400){ QT=0; if(b.isConnected){ b.classList.remove('ask'); b.textContent='✕'; } } },3500);
 }
-function stopMatch(){ if(typeof vidMatchStop==='function') vidMatchStop(); leaveLandscape(); run++; stopTimer(); try{ speechSynthesis.cancel(); }catch(e){} document.getElementById('ov').classList.remove('show'); G=null; if(st.tab==='match') draw(); if(typeof UPDP!=='undefined'&&UPDP){ UPDP=false; setTimeout(updShow,600); } }
+function stopMatch(){ if(typeof dimOff==='function') dimOff(); if(typeof vidMatchStop==='function') vidMatchStop(); leaveLandscape(); run++; stopTimer(); try{ speechSynthesis.cancel(); }catch(e){} document.getElementById('ov').classList.remove('show'); G=null; if(st.tab==='match') draw(); if(typeof UPDP!=='undefined'&&UPDP){ UPDP=false; setTimeout(updShow,600); } }
 function pickSlot(p,s){ G.pick[p]=s; arena(); }
 function confirmPick(){ G.cur=[G.pick[0],G.pick[1]]; G.ready=[false,false]; G.phase='ready'; arena(); }
 
@@ -523,6 +523,7 @@ async function launch(){
   }
   if(id!==run||!G) return;
   G.phase='fight'; G.t0=Date.now(); arena(); startTimer();
+  if(typeof dimOn==='function') dimOn();
 }
 function cancelCount(){
   if(!G||G.phase!=='count') return;

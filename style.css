@@ -816,3 +816,6 @@ html.fold .vpl video{max-height:calc(var(--ht,50vh) * .55)}
 .arena:not(.pickv):not(.fd) .mid .row2 .vch .chip:nth-child(n){grid-column:auto}
 .arena:not(.pickv):not(.fd) .mid .row2 .vch .chip:only-child{grid-column:1/-1}
 @media (orientation:landscape){ .arena:not(.pickv):not(.fd) .mid .row2 .vch .chip:nth-child(n){grid-column:1/-1} }
+/* écran sombre pendant le round : voile noir qui laisse passer les appuis */
+.dimv{position:fixed;inset:0;z-index:8500;background:#000;opacity:0;pointer-events:none;transition:opacity .15s ease-out}
+.dimv.on{opacity:.9;transition:opacity 1.2s ease-in}

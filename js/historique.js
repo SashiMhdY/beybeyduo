@@ -48,7 +48,7 @@ function nextMatch(){
   G.phase=G.tour?'pick':'ready'; ST.fid=-1; arena();
 }
 function endRound(){
-  stopTimer(); G.t=Date.now()-G.t0;
+  stopTimer(); G.t=Date.now()-G.t0; if(typeof dimOff==='function') dimOff();
   const t=G.M.target;
   G.phase=(G.score[0]>=t||G.score[1]>=t||(G.max&&G.round>=G.max))?'over':'scored';
   if(G.phase==='over'){ serieEnd(); histAdd(); [784,988,1319].forEach((f,i)=>setTimeout(()=>beep(f,.4,.35),i*220)); buzz([120,60,120,60,300]); }
