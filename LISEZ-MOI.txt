@@ -1,0 +1,121 @@
+BEYBEY (Arène Beyblade) — mode d'emploi — version 1.0
+=====================================================
+
+Contenu du dossier
+  index.html        la page (ne pas toucher)
+  style.css         l'apparence (couleurs, mise en page)
+  js/               le code de l'appli, un fichier par thème, chargés dans cet ordre : langue, fond, donnees
+                    (nettoyage, collection, photos), interface, collection (ajout/modif), profil, partage (QR,
+                    amis), match, historique, accueil
+  boot.js           petit script de démarrage (thème et réglages, avant l'affichage)
+  data.js           toupies de départ (vide, facultatif)
+  catalogue.js      la liste des toupies Hasbro et Takara Tomy (voir CATALOGUE plus bas)
+  catalogue-ajouts.js  Metal Coat et éditions spéciales en plus (facultatif)
+  stats.js          stats avancées ATK/DEF/STA, dash, burst, hauteur (facultatif)
+  ph.js             mesures en plus : diamètres des blades, dents et hauteur des bits (facultatif)
+  lib/              deux petites bibliothèques pour les QR codes (création et lecture caméra)
+  sw.js             le mode hors ligne (le site s'ouvre sans internet après une première visite)
+  avatars/          les 16 avatars de profil
+  CREDITS.txt       crédits et licences (bibliothèques, polices, catalogue)
+  photos/           les photos du catalogue (photos/cat) et tes éventuelles photos de data.js
+  sons/             les sons du match (ne pas toucher)
+  manifest.json, icon-192.png, icon-512.png, apple-touch-icon.png
+                    pour installer l'appli sur l'écran d'accueil (ne pas toucher)
+
+Ouvrir la page
+  Via GitHub Pages (voir "Héberger" plus bas). Sur ordinateur, double-clic sur index.html marche aussi (sans le mode hors ligne).
+
+Les onglets
+  Accueil   l'arène animée, le bouton MATCH et six raccourcis : Collection, Build, Historique, Profil, Amis et
+            Options. En haut : ton profil (avatar, victoires et réussite), le logo, et le bouton soleil/lune
+            qui change le thème. En paysage (téléphone tourné), le stade passe au centre avec les boutons
+            de chaque côté, sans défilement.
+  Toupies   ta collection et les pièces (blades, ratchets, bits). Recherche, tri A→Z / 1→9, fiche détaillée.
+  Build     compose deux builds et compare-les. Le gagnant de chaque ligne prend la couleur de son camp
+            (vert A, rose B), les égalités sont grisées, la toupie la plus lourde gagne sur le poids.
+  Match     lance un match : Simple (1 toupie par joueur) ou 3v3 (3 chacun, une par round).
+            Spin Finish 1 point, Over Finish 2, Burst Finish 2, Xtreme Finish 3. Premier à 4 par défaut.
+            La croix quitte le match en cours (avec confirmation, le match n'est pas enregistré).
+            Le bouton "Lancer le match" reste visible en bas de l'écran.
+            Sous ce bouton, la carte Historique montre les 5 derniers matchs. "Ouvrir" (ou "Tout voir") affiche
+            la page complète : onglets Global, Simple et 3v3, stats, liste défilante, boutons Scanner,
+            Partager la session et Vider (avec confirmation). 300 matchs maximum sont gardés.
+            L'onglet Tournoi arrive plus tard.
+  Options   sauvegarde, langue, son, thème (Sombre / Clair), fond d'écran, zoom, notice.
+
+Profil et stats (Accueil > Profil)
+  Entre ton nom (16 caractères maximum) et choisis ton avatar avec "Changer l'avatar" : ton nom devient le joueur 1 de tous tes matchs. Tes stats (matchs, victoires, défaites, réussite,
+  toupie la plus jouée) se calculent depuis l'historique, au choix Tout, Simple ou 3v3.
+  Si tu changes le nom du joueur 1 dans l'onglet Match, le match passe en "invité" : il ne compte pas dans tes stats.
+  Un bouton te ramène à ton profil. "Remettre mes stats à zéro" garde l'historique mais ne compte plus les matchs passés.
+  Ton profil a aussi un identifiant caché, créé tout seul : c'est lui qui te reconnaît chez tes amis, même si tu changes de pseudo.
+
+Partage par QR code (sans compte, sans serveur)
+  Tout passe par un QR code ou un lien. Il contient les données elles-mêmes : rien n'est stocké en ligne.
+  - Une toupie ou un deck : bouton Partager sous un joueur. Ton ami touche Scanner et peut "Jouer avec"
+    (sans toucher à sa collection ni à ses stats) ou l'ajouter à sa collection. Seules les toupies faites
+    avec des pièces du catalogue se partagent.
+  - Une session : après un match (bouton Partager) ou dans l'historique (Partager la session). Un seul QR pour
+    plusieurs joueurs. Chacun le scanne, Beybey le reconnaît (par identifiant, puis par nom, puis par anciens
+    pseudos) et n'ajoute que SES matchs, vus de son côté, avec ses stats. Scanner deux fois ne crée pas de doublons.
+    Si Beybey ne te reconnaît pas, l'écran "Qui es-tu ?" te laisse choisir ton nom dans le QR.
+  - Ta fiche ami : Accueil > Amis > Code. Ton ami la scanne et te retrouve dans sa liste.
+  Le QR de session est limité en taille pour rester lisible à la caméra : il garde les matchs les plus récents.
+
+Amis (Accueil > Amis)
+  Page dédiée avec les boutons Code (ton QR) et Scanner. Liste d'amis avec recherche, et pour chacun une fiche (avec son avatar, reçu via son QR) : une note (ex. "mon pote du club"), tes résultats contre lui
+  (Tout, Simple, 3v3) et ses stats au moment du dernier scan. Retirer un ami demande une confirmation.
+
+Ajouter une toupie dans l'appli (le plus simple)
+  1. Onglet Toupies, bouton "+ Ajouter une toupie".
+  2. Remplis la ligne (BX, UX ou CX), les types, les noms et les poids en grammes.
+     Pas de ratchet (intégré à la blade) : laisse la partie Ratchet vide.
+     Les stats sont au dos de la boîte : chaque pièce (blade, ratchet, bit) a 3 barres Attack, Defense et
+     Stamina avec un chiffre à côté. Recopie-les dans Att, Déf et End, les 3 ou aucun.
+     Le ratchet a aussi une Height (hauteur), le bit un Dash et un Burst. Tout est facultatif.
+  3. Ajoute 3 photos : blade (sert aussi pour la toupie), ratchet, bit. Elles sont recadrées et allégées toutes seules.
+  4. Enregistre. Pour modifier ou supprimer : ouvre la fiche de la toupie, bouton "Modifier".
+  Ces toupies sont gardées SUR L'APPAREIL (voir Sauvegarde).
+
+Ajouter une toupie dans data.js (autre méthode, pour tout le monde)
+  1. Ouvre data.js dans un éditeur de texte (Bloc-notes, VS Code, ou l'éditeur de GitHub).
+  2. Copie un bloc { ... }, colle-le avant le ]; final, change les valeurs.
+  3. Mets la photo dans photos/ (nom simple, sans espaces ni accents : blade-nom.jpg) et écris son chemin dans data.js.
+  4. Enregistre, recharge la page. Si tu as fait une erreur, la page affiche laquelle.
+  Une même photo peut servir à plusieurs toupies. Les noms de fichiers sont sensibles aux majuscules sur GitHub.
+  Réduire une photo : squoosh.app (gratuit), largeur 600, JPEG qualité 75.
+  L'appli est déjà vierge : data.js est vide.
+  Il ajoutera ensuite ses toupies avec le formulaire.
+
+Sauvegarde (Options > Mes données)
+  Les toupies ajoutées dans l'appli, l'historique des matchs, ton profil, tes amis et les réglages sont gardés uniquement sur l'appareil
+  (dans le navigateur). Rien n'est envoyé en ligne.
+  - Sur iPhone, Safari et l'icône de l'écran d'accueil ne partagent rien : joue toujours depuis l'icône.
+  - Les données peuvent disparaître si tu vides les données du site ou si tu supprimes l'icône.
+  - Exporter : crée un fichier beybey-sauvegarde-….json (sur iPhone : "Enregistrer dans Fichiers").
+  - Importer : ajoute le contenu d'un fichier à ce que tu as déjà, sans rien écraser.
+  Exporte de temps en temps. C'est aussi comme ça qu'on passe ses toupies de l'iPhone au PC.
+  Mettre à jour le site sur GitHub ne touche pas aux données, tant que l'adresse reste la même.
+
+Héberger gratuitement avec GitHub Pages
+  1. Crée un compte sur github.com et un nouveau dépôt public (ex. beybey).
+  2. "Add file" > "Upload files" : glisse tout le contenu du dossier (index.html, style.css, boot.js, le dossier js, data.js, photos, sons,
+     manifest.json et les icônes).
+  3. Settings > Pages > Source : "Deploy from a branch", branche main, dossier /(root), Save.
+  4. Après ~1 minute, ton lien est : https://TON-PSEUDO.github.io/NOM-DU-DEPOT/
+  Pour mettre à jour : remplace les fichiers modifiés (selon la modification : index.html, style.css, un fichier de js/, boot.js, sw.js…).
+  Le dépôt est public : n'y mets rien de privé.
+
+Installer sur le téléphone
+  iPhone : ouvre le site dans Safari, bouton Partager, "Sur l'écran d'accueil".
+  Android : ouvre le site dans Chrome, menu (3 points), "Installer l'application" ou "Ajouter à l'écran d'accueil".
+  Le nom de l'icône vient de la ligne apple-mobile-web-app-title dans index.html (iPhone) et de manifest.json
+  (Android). Après un changement de nom ou d'icône, supprime le raccourci et rajoute-le.
+  Joue toujours depuis l'icône : le navigateur et l'icône ne partagent pas leurs données.
+
+
+CATALOGUE
+Le fichier catalogue.js contient la liste des toupies Beyblade X (Hasbro et Takara Tomy) utilisée par le bouton « Depuis le catalogue ».
+Source : Beydex Public Resources (github.com/catgamer109/Beydex-Public-Resources). Merci à l'équipe Beydex.
+Mesures, éditions spéciales et stats avancées : Beyblade X Viewer, PH Study (beyblade.phstudy.org) et 競技玩具研究所 (http://kyoganken.web.fc2.com/), avec leur accord. Merci à eux.
+Si tu retires catalogue.js, l'appli marche toujours : seul le bouton du catalogue disparaît.
