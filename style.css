@@ -739,6 +739,14 @@ html.fold .vpl video{max-height:calc(var(--ht,50vh) * .55)}
 .arena.fd.fdv .mid>*:not(.sb){grid-column:auto;grid-row:auto}
 .arena.fd.fdv .sbp .sc{font-size:clamp(44px,9vh,72px)}
 .arena.fd.fdv .mid>.cam{flex:1 1 0;min-height:0;width:100%;height:auto}
+.arena.fd.fdv #stg{flex:none;max-height:100%}
 .arena.fd.fdv .pts{grid-template-columns:minmax(0,1fr)}
 .arena.fd.fdv .pts button{flex-direction:row;align-items:center;justify-content:space-between;padding-right:var(--sp-2)!important}
 .arena.fd.fdv .bot{grid-column:3/-1;grid-row:1/-1;padding-top:calc(var(--sp-3) + env(safe-area-inset-top,0px))}
+/* bouton Caméra (oui/non) dans l'en-tête de l'arène, à côté du ✕ */
+.ahd .ahr{order:3;display:flex;align-items:center;gap:var(--sp-2)}
+.ahd .vcb{height:36px;display:inline-flex;align-items:center;gap:6px;padding:0 10px}
+.ahd .vcb svg{flex:none;display:block}
+.ahd .vcb .vcl{font-weight:inherit}
+.arena:not(.pickv):not(.fd) .ahd .vcb{height:30px;padding:0 8px}
+@media (max-width:519px){ .ahd .vcb .vcl{display:none} }

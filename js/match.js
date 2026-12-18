@@ -427,12 +427,12 @@ function stLoop(id){
 function fitStage(){
   const cv=document.getElementById('stg'); if(!cv) return;
   cv.style.flex=''; cv.style.width='';
-  if(!(matchMedia('(orientation:portrait)').matches||document.documentElement.classList.contains('fold'))||document.querySelector('.arena.pickv')) return;
+  if(!(matchMedia('(orientation:portrait)').matches||document.documentElement.classList.contains('fold')||document.querySelector('.arena.fd'))||document.querySelector('.arena.pickv')) return;
   const mid=cv.parentElement; if(!mid||!mid.clientHeight) return;
   cv.style.flex='none'; cv.style.width='0px';
   const cs=getComputedStyle(mid),gap=parseFloat(cs.rowGap)||0; let used=0,n=0;
   for(const c of mid.children){ if(c===cv) continue; const d=getComputedStyle(c); if(d.display==='none') continue; used+=c.offsetHeight+parseFloat(d.marginTop||0)+parseFloat(d.marginBottom||0); n++; }
-  const free=mid.clientHeight-used-gap*n;
+  const free=mid.clientHeight-(parseFloat(cs.paddingTop)||0)-(parseFloat(cs.paddingBottom)||0)-used-gap*n;
   cv.style.width=Math.max(80,Math.min(mid.clientWidth,Math.floor(free)))+'px';
 }
 addEventListener('resize',()=>{ if(G) fitStage(); });
@@ -478,7 +478,7 @@ function arena(){
   const sbp=p=>`<div class="sbp p${p}" style="--pc:${PCOL[p]}"><span class="pnm">${esc(G.M.names[p])}</span><b class="sc">${G.score[p]}</b><small>${esc(cur(p).blade)}</small></div>`;
   const tmH=G.phase==='fight'?`<div class="tm" id="tm">${fmt(Date.now()-G.t0)}</div>`:G.phase==='scored'?`<div class="tm">${fmt(G.t)}</div>`:'';
   const sb=`<div class="sb">${sbp(0)}${tmH}${sbp(1)}</div>`;
-  setOv(`<div class="arena${G.phase==='over'?' fin':''}${fd?' fd':''}${sp==='v'?' fdv':''}"><div class="ahd">${xbtn}<span>${G.bo>1?'BO'+G.bo+' · '+G.wins[0]+'–'+G.wins[1]+' · Match '+G.mn+' · ':''}Round ${G.round}${G.max?' sur '+G.max:''}</span><span>Premier à ${G.M.target}</span></div><div class="mid">${sb}${mid}</div>${bot?botH:side(0)+side(1)}</div>`);
+  setOv(`<div class="arena${G.phase==='over'?' fin':''}${fd?' fd':''}${sp==='v'?' fdv':''}"><div class="ahd"><div class="ahr">${typeof vidCamBtn==='function'?vidCamBtn():''}${xbtn}</div><span>${G.bo>1?'BO'+G.bo+' · '+G.wins[0]+'–'+G.wins[1]+' · Match '+G.mn+' · ':''}Round ${G.round}${G.max?' sur '+G.max:''}</span><span>Premier à ${G.M.target}</span></div><div class="mid">${sb}${mid}</div>${bot?botH:side(0)+side(1)}</div>`);
   mountStage();
   if(typeof vidMount==='function') vidMount();
 }

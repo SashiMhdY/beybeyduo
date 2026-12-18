@@ -139,7 +139,9 @@ async function vidRecDone(rec){
   if(rec.disc||!rec.chunks.length){ vidMount(); return; }
   const type=(rec.mime||'video/mp4').split(';')[0], blob=new Blob(rec.chunks,{type});
   const c=Object.assign({id:rec.t0+'-'+(++VID.n),t:rec.t0,dur:(rec.t1||Date.now())-rec.t0,mime:type,size:blob.size,mk:rec.mk,sh:0,blob},rec.meta);
-  VID.cache[c.id]=c; VID.last=c; vidMount();
+  VID.cache[c.id]=c; VID.last=c;
+  /* caméra coupée pendant les 2 s de fin : le ralenti s'affiche quand même dès que le clip est prêt */
+  if(G&&!document.getElementById('camw')&&vidRoundClip()===c&&(G.phase==='scored'||G.phase==='over')&&typeof arena==='function') arena(); else vidMount();
   try{ await vPut(c); vPersist(); }catch(e){ vidToast('Plus assez de place pour garder la vidéo dans l\'appli : envoie-la dans Photos maintenant.'); }
 }
 
@@ -182,7 +184,7 @@ function vidDraw(cx,cv,src){
 }
 
 /* ----- affichage dans l'arène ----- */
-function vidStage(){ return vidOn()?'<div class="cam" id="camw"></div>':''; }
+function vidStage(){ const rp=G&&(G.phase==='scored'||G.phase==='over')&&vidRoundClip(); return vidOn()||rp?'<div class="cam" id="camw"></div>':''; }
 function vidRoundClip(){ const c=VID.last; return c&&G&&!VID.rec&&c.mk===VID.mk&&c.mn===G.mn&&c.round===G.round?c:null; }
 function vidMount(){
   const w=document.getElementById('camw');
@@ -209,8 +211,8 @@ function vidMount(){
 }
 const vRateL=r=>r===1?'Vitesse normale':'Ralenti ×'+String(r).replace('.',',');
 function vidChipsIn(){
-  if(!G||!VCFG.on||(G.phase!=='scored'&&G.phase!=='over')) return '';
-  const c=vidRoundClip(); let h='';
+  if(!G||(G.phase!=='scored'&&G.phase!=='over')) return '';
+  const c=vidRoundClip(); if(!VCFG.on&&!c) return ''; let h='';
   if(c) h+=`<button class="chip" onclick="vidRate()">${vRateL(VID.rate)}</button><button class="chip vph" onclick="vidShareLast()">Photos${c.sh?' ✓':''}</button>`;
   else if(VID.rec) h+='<button class="chip" disabled>Vidéo en cours…</button>';
   if(G.phase==='over'){ const n=Object.values(VID.cache).filter(x=>x.mk===VID.mk).length; if(n>1) h+=`<button class="chip vph" onclick="vidShareMatch()">Tout le match dans Photos (${n})</button>`; }
@@ -311,10 +313,23 @@ function vidOptsUI(){
     +'<div class="frame"><button onclick="vidGallery()"><span>Mes vidéos</span><small id="vcount"></small></button></div>';
 }
 async function vidCount(){ const e=document.getElementById('vcount'); if(!e) return; try{ const L=await vAll(); e.textContent=L.length?String(L.length):''; }catch(x){} }
+/* bouton Caméra dans l'arène : filmer ou non, à tout moment (le choix est gardé pour les prochains matchs) */
+function vidCamBtn(){
+  const on=VCFG.on, ic='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10.5l6-3.5v10l-6-3.5z"/>'+(on?'':'<path d="M3 3l18 18"/>')+'</svg>';
+  return `<button class="chip vcb${on?' on':''}" onclick="vidToggle()" aria-pressed="${on}" aria-label="${on?'Caméra activée : toucher pour ne plus filmer':'Caméra coupée : toucher pour filmer les rounds'}">${ic}<b class="vcl">${on?'Caméra':'Sans caméra'}</b></button>`;
+}
+function vidToggle(){
+  const on=!VCFG.on;
+  try{ localStorage.setItem(VKEY.on,on?'1':'0'); }catch(e){}
+  vidCfgLoad();
+  if(!on){ const r=VID.rec; if(r){ if(r.stopping) vidRecStop(); else vidRecCancel(); } VID.reopen=null; vidCamOff(); vidToast('Caméra coupée : les rounds ne sont plus filmés.'); }
+  else{ vidToast('Caméra activée : les prochains rounds seront filmés.'); if(G) vidCam(); }
+  if(G&&G.phase!=='count'&&G.phase!=='pick'&&typeof arena==='function') arena(); else if(typeof draw==='function') draw();
+}
 /* raccourcis sur l'écran Match */
 function vidMatchChips(){
   const pf=typeof PLI!=='undefined'?PLI:'auto';
-  return `<div class="vmc"><button class="chip ${VCFG.on?'on':''}" onclick="vidSet('on','${VCFG.on?'0':'1'}')">Vidéo : ${VCFG.on?'oui':'non'}</button><button class="chip" onclick="vidGallery()">Mes vidéos</button><button class="chip ${pf==='on'?'on':''}" onclick="pliSet('${pf==='on'?'auto':'on'}')">Arène posée : ${pf==='on'?'oui':'auto'}</button></div>`;
+  return `<div class="vmc"><button class="chip ${VCFG.on?'on':''}" onclick="vidSet('on','${VCFG.on?'0':'1'}')">Caméra : ${VCFG.on?'oui':'non'}</button><button class="chip" onclick="vidGallery()">Mes vidéos</button><button class="chip ${pf==='on'?'on':''}" onclick="pliSet('${pf==='on'?'auto':'on'}')">Arène posée : ${pf==='on'?'oui':'auto'}</button></div>`;
 }
 
 /* ----- début et fin de match ----- */
