@@ -767,3 +767,7 @@ html.fold .vpl video{max-height:calc(var(--ht,50vh) * .55)}
 .arena.pickv.fd.fdv .pkb{grid-column:3/-1;grid-row:1/-1;padding-top:calc(var(--sp-3) + env(safe-area-inset-top,0px))}
 /* « Premier à N » sur une seule ligne quand l'en-tête est étroit */
 .ahd>span:nth-child(3){white-space:nowrap}
+/* bouton ⇄ : échanger les côtés des joueurs */
+.ahd .vsw{height:36px;width:40px;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.ahd .vsw svg{display:block;flex:none}
+.arena:not(.pickv):not(.fd) .ahd .vsw{height:30px;width:34px}

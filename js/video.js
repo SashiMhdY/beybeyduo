@@ -189,8 +189,9 @@ function vidDraw(cx,cv,src){
   g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.78)'); cx.fillStyle=g; cx.fillRect(0,H-bh*1.7,W,bh*1.7);
   cx.textBaseline='middle'; const y=H-bh/2;
   cx.font=`700 ${36*u}px ${F}`;
-  cx.textAlign='left'; cx.fillStyle=VCOL[0]; cx.fillText(`${G.M.names[0]}  ${G.score[0]}`,26*u,y);
-  cx.textAlign='right'; cx.fillStyle=VCOL[1]; cx.fillText(`${G.score[1]}  ${G.M.names[1]}`,W-26*u,y);
+  const a=typeof LP==='function'?LP():0, b=1-a;
+  cx.textAlign='left'; cx.fillStyle=VCOL[a]; cx.fillText(`${G.M.names[a]}  ${G.score[a]}`,26*u,y);
+  cx.textAlign='right'; cx.fillStyle=VCOL[b]; cx.fillText(`${G.score[b]}  ${G.M.names[b]}`,W-26*u,y);
   cx.textAlign='center'; cx.fillStyle='#fff'; cx.font=`600 ${22*u}px ${F}`; cx.fillText(`ROUND ${G.round}`,W/2,y);
   cx.textAlign='left'; cx.fillStyle='rgba(255,255,255,.85)'; cx.font=`600 ${20*u}px ${F}`; cx.fillText('BEYBEYDUO',22*u,32*u);
   const r=VID.rec, m=r&&r.stopping&&r.meta;
