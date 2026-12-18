@@ -213,8 +213,9 @@ function vidMount(){
     if(w.dataset.mode!==mode){
       w.dataset.mode=mode;
       if(c){
-        w.innerHTML='<video class="vrp" muted playsinline autoplay loop></video><button class="vtag" id="vtag" onclick="vidRate()" aria-label="Changer la vitesse du ralenti"></button><button class="vphb" id="vphb" onclick="vidShareLast()">Photos</button>';
+        w.innerHTML='<video class="vrp" muted playsinline autoplay loop></video><button class="vtag" id="vtag" onclick="vidRate()" aria-label="Changer la vitesse du ralenti"></button><button class="vphb" id="vphb" onclick="vidShareLast()">Photos</button><button class="vbgb" onclick="vidBig()" aria-label="Agrandir la vidéo">'+VIC_BIG+'<b class="vtl">Agrandir</b></button>';
         const v=w.querySelector('video'), fix=()=>{ try{ v.playbackRate=VID.rate; }catch(e){} };
+        v.addEventListener('click',()=>vidBig());
         v.defaultPlaybackRate=VID.rate; v.addEventListener('loadedmetadata',fix); v.addEventListener('play',fix);
         v.src=vUrl(c); const p=v.play(); if(p&&p.catch) p.catch(()=>{});
       }else{
@@ -234,7 +235,7 @@ function vidChipsIn(){
   if(!G||(G.phase!=='scored'&&G.phase!=='over')) return '';
   const c=vidRoundClip(); if(!VCFG.on&&!c) return ''; let h='';
   const fd=typeof arenaSplit==='function'&&!!arenaSplit();
-  if(c&&fd) h+=`<button class="chip" onclick="vidRate()">${vRateL(VID.rate)}</button><button class="chip vph" onclick="vidShareLast()">Photos${c.sh?' ✓':''}</button>`;
+  if(c&&fd) h+=`<button class="chip" onclick="vidRate()">${vRateL(VID.rate)}</button><button class="chip vph" onclick="vidShareLast()">Photos${c.sh?' ✓':''}</button><button class="chip vbgc" onclick="vidBig()">${VIC_BIG}Agrandir</button>`;
   else if(VID.rec) h+='<button class="chip" disabled>Vidéo en cours…</button>';
   if(G.phase==='over'){ const n=Object.values(VID.cache).filter(x=>x.mk===VID.mk).length; if(n>1) h+=`<button class="chip vph" onclick="vidShareMatch()">Tout le match dans Photos (${n})</button>`; }
   return h;
@@ -242,9 +243,39 @@ function vidChipsIn(){
 function vidChips(){ return `<span class="vch" id="vch">${vidChipsIn()}</span>`; }
 function vidRate(){
   const L=[.5,.25,1]; VID.rate=L[(L.indexOf(VID.rate)+1)%L.length];
-  document.querySelectorAll('#camw video.vrp,#vpl').forEach(v=>{ try{ v.defaultPlaybackRate=VID.rate; v.playbackRate=VID.rate; }catch(e){} });
+  document.querySelectorAll('#camw video.vrp,#vpl,#vbv').forEach(v=>{ try{ v.defaultPlaybackRate=VID.rate; v.playbackRate=VID.rate; }catch(e){} });
   vidMount(); vplRefresh();
 }
+
+/* ----- vidéo agrandie : sur l'arène coupée, la vidéo prend toute la moitié haute (ou gauche) et les commandes la moitié basse (ou droite) ;
+   sinon elle prend tout l'écran avec les commandes en bas. Le lecteur de l'iPhone (barre de lecture, plein écran) reste disponible. ----- */
+const VIC_BIG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+let VBIG=null, VBF=null;
+const vRateChips=()=>[1,.5,.25].map(r=>`<button class="chip ${VID.rate===r?'on':''}" onclick="vidRateSet(${r})" aria-pressed="${VID.rate===r}">${r===1?'Vitesse ×1':'×'+String(r).replace('.',',')}</button>`).join('');
+function vbCls(){ const sp=typeof arenaSplit==='function'?arenaSplit():''; return 'vbig'+(sp==='h'?' sh':sp==='v'?' sv':''); }
+function vidBig(id){
+  const c=id?VID.cache[id]:vidRoundClip(); if(!c||!c.blob) return;
+  VBIG=c.id; VBF=document.activeElement;
+  let e=document.getElementById('vbig');
+  if(!e){ e=document.createElement('div'); e.id='vbig'; e.setAttribute('role','dialog'); e.setAttribute('aria-modal','true'); e.setAttribute('aria-label','Vidéo agrandie'); document.body.appendChild(e); }
+  e.className=vbCls();
+  e.innerHTML=`<div class="vbw"><video id="vbv" playsinline autoplay loop controls src="${vUrl(c)}"></video></div><div class="vbc"><div class="vbi">${esc(c.n[0])} ${c.s[0]} – ${c.s[1]} ${esc(c.n[1])}${c.p>=0&&c.k?` · ${esc(c.k)} Finish`:''}</div><div class="vbr" id="vbr">${vRateChips()}</div><div class="vbb"><button class="chip vph" onclick="vidShare(['${c.id}'])">Photos${c.sh?' ✓':''}</button><button class="go" onclick="vidBigClose()">Fermer</button></div></div><button class="vbx" onclick="vidBigClose()" aria-label="Fermer la vidéo agrandie">✕</button>`;
+  const v=document.getElementById('vbv'), fix=()=>{ try{ v.playbackRate=VID.rate; }catch(e){} };
+  v.defaultPlaybackRate=VID.rate; v.addEventListener('loadedmetadata',fix); v.addEventListener('play',fix);
+  /* ouverte par un toucher : le son du clip peut jouer ; si le navigateur refuse, on la lance sans le son */
+  const p=v.play(); if(p&&p.catch) p.catch(()=>{ v.muted=true; v.play().catch(()=>{}); });
+  const sm=document.querySelector('#camw video.vrp'); if(sm) try{ sm.pause(); }catch(x){}
+  setTimeout(()=>{ const b=e.querySelector('.vbx'); if(b) b.focus(); },50);
+}
+function vidBigClose(){
+  const e=document.getElementById('vbig'); if(!e) return;
+  const v=document.getElementById('vbv'); if(v){ try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(x){} }
+  e.remove(); VBIG=null;
+  const sm=document.querySelector('#camw video.vrp'); if(sm){ const p=sm.play(); if(p&&p.catch) p.catch(()=>{}); }
+  try{ if(VBF&&VBF.isConnected) VBF.focus(); }catch(x){} VBF=null;
+}
+addEventListener('keydown',ev=>{ if(ev.key==='Escape'&&document.getElementById('vbig')){ ev.stopPropagation(); vidBigClose(); } },true);
+addEventListener('resize',()=>{ const e=document.getElementById('vbig'); if(e) e.className=vbCls(); });
 
 /* ----- vers l'app Photos (feuille de partage) ----- */
 function vName(c){
@@ -264,6 +295,7 @@ async function vidShare(ids){
   }
   const now=Date.now(); cs.forEach(c=>{ c.sh=now; vPut(c).catch(()=>{}); });
   vidMount(); if(document.getElementById('vgal')) vidGallery();
+  const bp=document.querySelector('#vbig .vph'); if(bp) bp.textContent='Photos ✓';
 }
 function vidShareLast(){ const c=vidRoundClip(); if(c) vidShare([c.id]); }
 function vidShareMatch(){ vidShare(Object.values(VID.cache).filter(c=>c.mk===VID.mk).sort((a,b)=>a.t-b.t).map(c=>c.id)); }
@@ -310,13 +342,13 @@ function vidPlay(id){
   shOpen(`<div class="fwrap" id="vpw"><div class="fh"><h2>${esc(c.n[0])} ${c.s[0]} – ${c.s[1]} ${esc(c.n[1])}</h2><button class="chip sq" onclick="vidGallery()" aria-label="Retour">✕</button></div>
     <div class="vpl"><video id="vpl" controls playsinline autoplay loop src="${vUrl(c)}"></video></div>
     <div class="mut note">${vDesc(c)}</div>
-    <div class="fact vfa"><div class="vrt" id="vrt"></div><button class="go sm" onclick="vidShare(['${c.id}'])">Photos${c.sh?' ✓':''}</button><button class="chip" onclick="vidGallery()">Retour à mes vidéos</button></div></div>`);
+    <div class="fact vfa"><div class="vrt" id="vrt"></div><button class="go sm" onclick="vidShare(['${c.id}'])">Photos${c.sh?' ✓':''}</button><button class="chip vbgc" onclick="vidBig('${c.id}')">${VIC_BIG}Agrandir</button><button class="chip" onclick="vidGallery()">Retour à mes vidéos</button></div></div>`);
   const v=document.getElementById('vpl'), fix=()=>{ try{ v.playbackRate=VID.rate; }catch(e){} };
   v.defaultPlaybackRate=VID.rate; v.addEventListener('loadedmetadata',fix); v.addEventListener('play',fix);
   vplRefresh();
 }
-function vplRefresh(){ const e=document.getElementById('vrt'); if(e) e.innerHTML=[1,.5,.25].map(r=>`<button class="chip ${VID.rate===r?'on':''}" onclick="vidRateSet(${r})">${r===1?'×1':'×'+String(r).replace('.',',')}</button>`).join(''); }
-function vidRateSet(r){ VID.rate=r; const v=document.getElementById('vpl'); if(v){ try{ v.defaultPlaybackRate=r; v.playbackRate=r; }catch(e){} } vplRefresh(); vidMount(); }
+function vplRefresh(){ const b=document.getElementById('vbr'); if(b) b.innerHTML=vRateChips(); const e=document.getElementById('vrt'); if(e) e.innerHTML=[1,.5,.25].map(r=>`<button class="chip ${VID.rate===r?'on':''}" onclick="vidRateSet(${r})">${r===1?'×1':'×'+String(r).replace('.',',')}</button>`).join(''); }
+function vidRateSet(r){ VID.rate=r; document.querySelectorAll('#vpl,#vbv,#camw video.vrp').forEach(v=>{ try{ v.defaultPlaybackRate=r; v.playbackRate=r; }catch(e){} }); vplRefresh(); vidMount(); }
 
 /* ----- réglages ----- */
 function vidSet(k,v){
