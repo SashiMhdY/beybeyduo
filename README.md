@@ -9,6 +9,7 @@ Version de [Beybey](https://github.com/bqni/beybey) (par bqni) pensée pour l'**
 - **Arène posée** : en portrait à moitié plié, affichage en haut et boutons en bas, y compris en fin de round (Round suivant, Annuler, Photos). Raccourci « Arène posée » sur l'écran Match.
 - **Vidéo des rounds** (`js/video.js`) : la caméra filme du 3, 2, 1 jusqu'à 2 secondes après le point, puis le ralenti passe à l'écran (×0,5, ×0,25 ou vitesse normale).
 - **Photos** : le bouton ouvre la feuille de partage de l'iPhone, où « Enregistrer la vidéo » range le clip dans Photos. Une web app ne peut pas écrire seule dans Photos, d'où cette touche en plus. En fin de match, « Tout le match dans Photos » envoie tous les rounds d'un coup.
+- **Highlight** : en fin de match, une seule vidéo avec les 5 dernières secondes de chaque round (3 s avant le point, 2 s après), un carton par round et le vainqueur à la fin. Le montage se fait dans le téléphone (canevas + MediaRecorder, en temps réel), sans serveur.
 - **Mes vidéos** (Options ou écran Match) : revoir, envoyer dans Photos, supprimer.
 - Réglages vidéo : caméra avant ou arrière, micro, 720p ou 1080p, score incrusté dans l'image.
 - **Déplié à plat** : joueurs et builds côte à côte sur le grand écran.

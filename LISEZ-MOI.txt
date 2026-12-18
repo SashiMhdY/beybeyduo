@@ -19,7 +19,7 @@ Contenu du dossier
   CREDITS.txt       crédits et licences (bibliothèques, polices, catalogue)
   photos/           les photos du catalogue (photos/cat) et tes éventuelles photos de data.js
   sons/             les sons du match, repris de Beybey (ne pas toucher)
-  js/video.js       BeyBeyDuo : vidéo des rounds (caméra, ralenti, envoi dans Photos, Mes vidéos)
+  js/video.js       BeyBeyDuo : vidéo des rounds (caméra, ralenti, envoi dans Photos, highlight du match, Mes vidéos)
   manifest.json, icon-192.png, icon-512.png, apple-touch-icon.png
                     pour installer l'appli sur l'écran d'accueil (ne pas toucher)
 
