@@ -819,3 +819,10 @@ html.fold .vpl video{max-height:calc(var(--ht,50vh) * .55)}
 /* écran sombre pendant le round : voile noir qui laisse passer les appuis */
 .dimv{position:fixed;inset:0;z-index:8500;background:#000;opacity:0;pointer-events:none;transition:opacity .15s ease-out}
 .dimv.on{opacity:.9;transition:opacity 1.2s ease-in}
+/* arène coupée : Round nul sous le pli (portrait) ou en haut de la moitié droite (paysage), au-dessus des finishs */
+.arena.fd.fdn{--nh:54px;grid-template-rows:auto minmax(0,1fr) var(--nh) calc(var(--hb,calc(50% + (var(--pT) + var(--pB))/2)) - var(--pB) - var(--hn)/2 - var(--nh));grid-template-areas:"h h" "m m" "n n" "a b"}
+.arena.fd .nulb{grid-area:n;display:flex;align-items:flex-end;min-width:0;padding:0 var(--sp-2)}
+.arena.fd .nulb .chip{width:100%;max-width:none;height:44px;margin:0;justify-content:center}
+.arena.fd.fdv.fdn{grid-template-rows:auto minmax(0,1fr);grid-template-areas:"h . n n" "m . a b"}
+.arena.fd.fdv .nulb{align-items:center;padding:0}
+.arena.fd.fdv .nulb .chip{height:40px}

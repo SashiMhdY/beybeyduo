@@ -477,7 +477,7 @@ function arena(){
     over:`<div class="win">${winText()}</div>${serie}${STG}`
   }[G.phase]:{
     ready:`${STG}<div class="mut">Quand vous êtes prêts, appuyez chacun sur <b>Prêt</b> : le 3, 2, 1 part tout seul</div>`,
-    fight:`${STG}<button class="chip" onclick="nul()">Round nul</button>`,
+    fight:fd?STG:`${STG}<button class="chip" onclick="nul()">Round nul</button>`,
     scored:`<button class="chip" onclick="undo()">Annuler</button>${STG}<div class="bn2">${last}</div><div class="row2"><button class="go sm" onclick="nextRound()">Round suivant</button></div>`,
     over:`<div class="win">${winText()}</div>${serie}<button class="chip" onclick="undo()">Annuler</button>${STG}<div class="row2">${VCH}<button class="chip" onclick="stopMatch()">Fermer</button><button class="chip" onclick="rsShow()">Partager</button>${goOver}</div>`
   }[G.phase];
@@ -488,7 +488,9 @@ function arena(){
   const sbp=p=>`<div class="sbp p${SP(p)}" style="--pc:${PCOL[p]}"><span class="pnm">${esc(G.M.names[p])}</span><b class="sc">${G.score[p]}</b><small>${esc(cur(p).blade)}</small></div>`;
   const tmH=G.phase==='fight'?`<div class="tm" id="tm">${fmt(Date.now()-G.t0)}</div>`:G.phase==='scored'?`<div class="tm">${fmt(G.t)}</div>`:'';
   const sb=`<div class="sb">${sbp(LP())}${tmH}${sbp(1-LP())}</div>`;
-  setOv(`<div class="arena${G.phase==='over'?' fin':''}${fd?' fd':''}${sp==='v'?' fdv':''}"><div class="ahd"><div class="ahr">${swBtn()}${typeof vidCamBtn==='function'?vidCamBtn():''}${xbtn}</div><span>${G.bo>1?'BO'+G.bo+' · '+G.wins[0]+'–'+G.wins[1]+' · Match '+G.mn+' · ':''}Round ${G.round}${G.max?' sur '+G.max:''}</span><span>Premier à ${G.M.target}</span></div><div class="mid">${sb}${mid}</div>${bot?botH:side(LP())+side(1-LP())}</div>`);
+  /* arène coupée : pendant le combat, Round nul passe de l'autre côté du pli, au-dessus des finishs */
+  const nulB=fd&&G.phase==='fight';
+  setOv(`<div class="arena${G.phase==='over'?' fin':''}${fd?' fd':''}${sp==='v'?' fdv':''}${nulB?' fdn':''}"><div class="ahd"><div class="ahr">${swBtn()}${typeof vidCamBtn==='function'?vidCamBtn():''}${xbtn}</div><span>${G.bo>1?'BO'+G.bo+' · '+G.wins[0]+'–'+G.wins[1]+' · Match '+G.mn+' · ':''}Round ${G.round}${G.max?' sur '+G.max:''}</span><span>Premier à ${G.M.target}</span></div><div class="mid">${sb}${mid}</div>${nulB?'<div class="nulb"><button class="chip" onclick="nul()">Round nul</button></div>':''}${bot?botH:side(LP())+side(1-LP())}</div>`);
   mountStage();
   if(typeof vidMount==='function') vidMount();
 }

@@ -363,9 +363,9 @@ function vplRefresh(){
 }
 function vidRateSet(r,hl){ if(hl) VID.hrate=r; else VID.rate=r; vRateApply(hl); vplRefresh(); vidMount(); }
 
-/* ----- Highlight : les 5 dernières secondes de chaque round (les 3 s avant le point et les 2 s après), collées bout à bout pour tout le match.
+/* ----- Highlight : pour chaque round, les secondes -7 à -2 de la vidéo (les 5 s qui précèdent l'appui sur le finish), collées bout à bout pour tout le match.
    Le montage se fait dans le téléphone, en temps réel : chaque extrait est rejoué dans un canevas qui est enregistré (image et son). ----- */
-const VHL_SEG=5, VHL_CARD=1100, VHL_END=2600;
+const VHL_A=7, VHL_B=2, VHL_CARD=1100, VHL_END=2600;
 const VIC_HL='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M12 2.5l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.7 6.2 20l1.4-6.4L2.7 9.2l6.5-.7z"/></svg>';
 let VHL=null;
 /* un clip par round filmé (le plus récent si un round a été refilmé), dans l'ordre du match */
@@ -374,7 +374,7 @@ function vHlSrc(mk){
   Object.values(VID.cache).forEach(c=>{ if(!mk||c.mk!==mk||c.hl||!c.blob||c.p===null||c.p===undefined) return; const k=(c.mn||1)+'-'+(c.round||1); if(!by[k]||by[k].t<c.t) by[k]=c; });
   return Object.values(by).sort((a,b)=>a.t-b.t);
 }
-const vHlSig=L=>L.map(c=>c.id+':'+c.s.join('-')+':'+c.p).join('|');
+const vHlSig=L=>'w'+VHL_A+'-'+VHL_B+'|'+L.map(c=>c.id+':'+c.s.join('-')+':'+c.p).join('|');
 function vHlFind(mk,L){ const s=vHlSig(L); return Object.values(VID.cache).find(c=>c.hl&&c.mk===mk&&c.sig===s&&c.blob)||null; }
 function vHlChip(mk,L,big){ const o=vHlFind(mk,L); return `<button class="chip vhlc" onclick="vidHighlight(${mk})">${VIC_HL}${o?'Voir le highlight':big?'Highlight du match':'Highlight<span class="vlx2"> ('+L.length+' rounds)</span>'}</button>`; }
 const vSleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -396,7 +396,7 @@ function vidHighlight(mk){
   if(!dst) v.muted=true;
   v.src=vUrl(L[0]); v.dataset.id=L[0].id;
   let unlock=null; try{ unlock=v.play(); }catch(e){}
-  const est=L.reduce((s,c)=>s+Math.min(VHL_SEG,(c.dur||5000)/1000)+VHL_CARD/1000,0)+VHL_END/1000;
+  const est=L.reduce((s,c)=>s+Math.min(VHL_A-VHL_B,(c.dur||5000)/1000)+VHL_CARD/1000,0)+VHL_END/1000;
   const h=VHL={mk,L,v,cv,cx:cv.getContext('2d'),ac,dst,mode:'card',i:0,c:L[0],seg:null,stop:false,est,t0:0,raf:0,last:0,uiT:0,rec:null,chunks:[],th:'',wake:null};
   const e=document.createElement('div'); e.id='vhl'; e.className=vbCls()+' vhl'; e.setAttribute('role','dialog'); e.setAttribute('aria-modal','true'); e.setAttribute('aria-label','Montage du highlight');
   e.innerHTML=`<div class="vbw"></div><div class="vbc"><div class="vbi">Montage du highlight · <span id="vht">Round 1 sur ${L.length}</span></div><div class="vhp" role="progressbar" aria-label="Avancement du montage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="vhb"></i></div><div class="vhn">${L.length} rounds, environ ${Math.ceil(est)} s. Garde l'appli ouverte pendant le montage.</div><div class="vbb vb1"><button class="chip" onclick="vidHlCancel()">Annuler</button></div></div>`;
@@ -426,7 +426,7 @@ async function vHlRun(h,unlock){
     r.ondataavailable=ev=>{ if(ev.data&&ev.data.size) h.chunks.push(ev.data); };
     const stopped=new Promise(res=>{ r.onstop=res; });
     r.start(1000); h.t0=Date.now();
-    const loop=t=>{ if(VHL!==h) return; if(t-h.last>=30){ h.last=t; vHlDraw(h); } if(t-h.uiT>=250){ h.uiT=t; vHlUi(h); } h.raf=requestAnimationFrame(loop); };
+    const loop=t=>{ if(VHL!==h) return; if(h.mode==='seg'&&h.segEnd&&h.v.currentTime>=h.seg.end-.02){ const f=h.segEnd; h.segEnd=null; vHlDraw(h); f(); } if(t-h.last>=30){ h.last=t; vHlDraw(h); } if(t-h.uiT>=250){ h.uiT=t; vHlUi(h); } h.raf=requestAnimationFrame(loop); };
     h.raf=requestAnimationFrame(loop);
     for(let i=0;i<h.L.length&&!h.stop;i++) await vHlSeg(h,i);
     if(h.stop) return;
@@ -450,7 +450,7 @@ async function vHlRun(h,unlock){
     if(VHL===h){ vHlEnd(h); vRpPlay(); vidToast('Le montage du highlight n\'a pas marché.'); }
   }
 }
-/* un round : carton « Round n » pendant que l'extrait se cale, puis les 5 dernières secondes */
+/* un round : carton « Round n » pendant que l'extrait se cale, puis les secondes -7 à -2 */
 async function vHlSeg(h,i){
   const c=h.L[i], v=h.v, t0=performance.now();
   h.mode='card'; h.i=i; h.c=c; h.seg=null; vHlUi(h);
@@ -458,15 +458,17 @@ async function vHlSeg(h,i){
   if(v.readyState<1) await vEv(v,'loadedmetadata',5000);
   if(h.stop) return;
   let d=v.duration; if(!isFinite(d)||!d) d=(c.dur||0)/1000;
-  const st=Math.max(0,d-VHL_SEG);
+  /* round très court : on garde au moins 2 s, en reculant le début jusqu'à 0 */
+  const end=Math.max(Math.min(d,2),d-VHL_B), st=Math.max(0,Math.min(d-VHL_A,end-2));
   try{ v.currentTime=st; }catch(e){}
   await vEv(v,'seeked',5000);
   const wait=VHL_CARD-(performance.now()-t0); if(wait>0) await vSleep(wait);
   if(h.stop) return;
-  h.seg={st,d,pt:d-VTAIL/1000,shot:false}; h.mode='seg';
+  /* le résultat du round s'affiche sur la dernière seconde et demie de l'extrait */
+  h.seg={st,end,d,pt:Math.max(st,end-1.5),shot:false}; h.mode='seg';
   try{ await v.play(); }catch(e){ v.muted=true; try{ await v.play(); }catch(e2){} }
-  await new Promise(res=>{ let t=0; const f=()=>{ clearTimeout(t); v.removeEventListener('ended',f); h.wake=null; res(); };
-    v.addEventListener('ended',f); h.wake=f; t=setTimeout(f,(d-st)*1000+3000); });
+  await new Promise(res=>{ let t=0; const f=()=>{ clearTimeout(t); v.removeEventListener('ended',f); h.wake=null; h.segEnd=null; res(); };
+    v.addEventListener('ended',f); h.wake=f; h.segEnd=f; t=setTimeout(f,(end-st)*1000+3000); });
   try{ v.pause(); }catch(e){}
 }
 function vHlUi(h){
@@ -517,7 +519,7 @@ function vHlDraw(h){
     const v=h.v, c=h.c, sg=h.seg, k=Math.min(W/v.videoWidth,H/v.videoHeight), dw=v.videoWidth*k, dh=v.videoHeight*k;
     cx.fillStyle='#000'; cx.fillRect(0,0,W,H);
     try{ cx.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh); }catch(e){}
-    const after=v.currentTime>=sg.pt-.05;
+    const after=v.currentTime>=sg.pt;
     if(!c.inc){
       /* score du round (avant puis après le point) et finish en grand au moment du point, comme le score incrusté */
       const s=c.s.slice(); if(!after&&c.p>=0) s[c.p]=Math.max(0,s[c.p]-(c.pts||0));
