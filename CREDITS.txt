@@ -1,5 +1,9 @@
-CRÉDITS ET LICENCES · Beybey
-============================
+CRÉDITS ET LICENCES · BeyBeyDuo
+===============================
+
+BeyBeyDuo est une version de Beybey (https://github.com/bqni/beybey) adaptée à l'iPhone Duo posé à moitié plié,
+avec la vidéo des rounds. Même licence que Beybey : PolyForm Noncommercial 1.0.0 (fichier LICENSE), sans usage commercial.
+
 
 Beybey est un projet de fan, gratuit et sans but commercial. Il n'est pas affilié à Takara Tomy ni à Hasbro.
 Beyblade et Beyblade X sont des marques de leurs propriétaires respectifs.
@@ -18,9 +22,9 @@ Données et images de pièces (ph.js, stats.js, catalogue-ajouts.js, photos/cat)
 Avatars (avatars/)
   Images générées avec ChatGPT (OpenAI), choisies et retouchées pour l'appli.
 
-Sons (sons/)
-  Voix d'annonceur extraite d'un épisode de la série, utilisée à titre de fan. Elle reste la propriété de ses
-  ayants droit et sera retirée sur simple demande.
+Sons
+  BeyBeyDuo ne reprend pas les voix d'annonceur de Beybey (extraites de la série) : le décompte utilise des sons
+  de synthèse et la voix de l'appareil.
 
 Polices (fonts/)
   Chakra Petch et Inter, licence SIL Open Font License 1.1 (textes dans fonts/LICENSE-*.txt).

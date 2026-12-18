@@ -1,42 +1,30 @@
-# Beybey · Arène Beyblade
+# BeyBeyDuo · Arène Beyblade
 
-Appli web de fan pour **Beyblade X** : collection de toupies, calculateur de build, matchs simples et 3v3 avec historique, profil et stats, partage par QR code entre amis.
+Version de [Beybey](https://github.com/bqni/beybey) (par bqni) pensée pour l'**iPhone Duo posé au sol à moitié plié** : l'écran du haut affiche le score, le chrono et la caméra, la moitié basse sert de pupitre avec les gros boutons. Chaque round est **filmé**, rejoué au ralenti et peut être rangé dans l'app Photos.
 
-**Volontairement minimaliste : tu ouvres, tu rentres tes toupies, tu joues, c'est tout.** Pas de compte, pas de shop, pas de news, pas de pub.
+**▶ https://sashimhdy.github.io/beybeyduo/**
 
-**▶ https://bqni.github.io/beybey/**
+## Ce que BeyBeyDuo ajoute à Beybey
 
-*🇬🇧 Fan-made web app for Beyblade X: collection, build calculator, matches. Deliberately minimal: open it, add your beys, play, that's it. No account, no shop, no news, no ads. Works on phone and desktop. The app is available in **French and English** (Options > Langue / Language).*
+- **Arène posée** : en portrait à moitié plié, affichage en haut et boutons en bas, y compris en fin de round (Round suivant, Annuler, Photos). Raccourci « Arène posée » sur l'écran Match.
+- **Vidéo des rounds** (`js/video.js`) : la caméra filme du 3, 2, 1 jusqu'à 2 secondes après le point, puis le ralenti passe à l'écran (×0,5, ×0,25 ou vitesse normale).
+- **Photos** : le bouton ouvre la feuille de partage de l'iPhone, où « Enregistrer la vidéo » range le clip dans Photos. Une web app ne peut pas écrire seule dans Photos, d'où cette touche en plus. En fin de match, « Tout le match dans Photos » envoie tous les rounds d'un coup.
+- **Mes vidéos** (Options ou écran Match) : revoir, envoyer dans Photos, supprimer.
+- Réglages vidéo : caméra avant ou arrière, micro, 720p ou 1080p, score incrusté dans l'image.
+- **Déplié à plat** : joueurs et builds côte à côte sur le grand écran.
+- Pas de voix d'annonceur (extraites de la série dans Beybey) : sons de synthèse et voix de l'appareil.
 
-## Bêta, à savoir
+Le reste vient de Beybey : collection et catalogue, builds, matchs simples et 3v3, historique, profil, amis et partage par QR. Les liens et QR de Beybey s'ouvrent aussi dans BeyBeyDuo.
 
-- Fait avec l'IA : des bugs sont possibles.
-- Stats du dos des boîtes, poids approximatifs.
-- Tout est stocké **en local** sur ton appareil. **Sauvegarde régulièrement** : *Options > Exporter* (toupies, photos, historique, profil, amis), *Options > Importer* pour restaurer.
-- Le partage entre amis se fait par **QR code ou lien**, sans compte ni serveur : les données sont dans le QR lui-même.
+## Installer sur l'iPhone
 
-## Installer sur téléphone
+Safari > Partager > **Sur l'écran d'accueil**, puis joue toujours depuis l'icône. Au premier match, autorise la caméra (et le micro si tu veux le son).
 
-- **iPhone** : Safari > Partager > Sur l'écran d'accueil
-- **Android** : Chrome > menu > Installer l'application
+## Données
 
-## Modifier ou héberger
-
-L'appli démarre sans aucune toupie : chacun ajoute les siennes (à la main ou depuis le catalogue). `data.js` est vide et facultatif. Le catalogue (environ 390 toupies Hasbro et Takara Tomy) est dans `catalogue.js`. Pour héberger ta version : GitHub *Settings > Pages* > branche `main`. Détails dans `LISEZ-MOI.txt`.
-
-## Contribuer
-
-Bugs, idées, forks et pull requests bienvenus. Préviens-moi si tu fais ta version.
-
-## Crédits
-
-Le catalogue vient de [Beydex Public Resources](https://github.com/catgamer109/Beydex-Public-Resources), des données de la communauté publiées pour être réutilisées. Merci à l'équipe Beydex.
-
-Les mesures (diamètres, bits), les éditions Metal Coat et spéciales, et les stats avancées (ATK/DEF/STA, dash, burst, hauteur) viennent de [Beyblade X Viewer](https://beyblade.phstudy.org/) (PH Study) et de [競技玩具研究所](http://kyoganken.web.fc2.com/) (Kyogan Kenkyujo), utilisées avec leur accord. Merci à eux. Poids et types sont indicatifs : tu peux les corriger dans ta collection.
+Tout reste sur le téléphone. Toupies, historique et profil : *Options > Exporter* pour sauvegarder. Les vidéos ne sont pas dans cette sauvegarde : envoie-les dans Photos.
 
 ## Licence
 
-[PolyForm Noncommercial 1.0.0](LICENSE) : libre d'utiliser, modifier et partager, **sans usage commercial**.
+Code de Beybey : (c) 2026 bqni, [PolyForm Noncommercial 1.0.0](LICENSE). BeyBeyDuo garde la même licence : **sans usage commercial**. Crédits du catalogue, des polices et des bibliothèques dans [CREDITS.txt](CREDITS.txt).
 Projet de fan, non affilié à Takara Tomy ni à Hasbro.
-
-Polices : Chakra Petch et Inter (licence SIL OFL), hébergées dans le dossier fonts/ : aucune requête vers Google, et elles marchent hors ligne.

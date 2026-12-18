@@ -1,5 +1,5 @@
-BEYBEY (Arène Beyblade) — mode d'emploi — version 1.0
-=====================================================
+BEYBEYDUO (Arène Beyblade pour iPhone Duo) : mode d'emploi, d'après celui de Beybey 1.0
+=======================================================================================
 
 Contenu du dossier
   index.html        la page (ne pas toucher)
@@ -18,7 +18,7 @@ Contenu du dossier
   avatars/          les 16 avatars de profil
   CREDITS.txt       crédits et licences (bibliothèques, polices, catalogue)
   photos/           les photos du catalogue (photos/cat) et tes éventuelles photos de data.js
-  sons/             les sons du match (ne pas toucher)
+  js/video.js       BeyBeyDuo : vidéo des rounds (caméra, ralenti, envoi dans Photos, Mes vidéos)
   manifest.json, icon-192.png, icon-512.png, apple-touch-icon.png
                     pour installer l'appli sur l'écran d'accueil (ne pas toucher)
 
@@ -99,7 +99,7 @@ Sauvegarde (Options > Mes données)
 
 Héberger gratuitement avec GitHub Pages
   1. Crée un compte sur github.com et un nouveau dépôt public (ex. beybey).
-  2. "Add file" > "Upload files" : glisse tout le contenu du dossier (index.html, style.css, boot.js, le dossier js, data.js, photos, sons,
+  2. "Add file" > "Upload files" : glisse tout le contenu du dossier (index.html, style.css, boot.js, le dossier js, data.js, photos,
      manifest.json et les icônes).
   3. Settings > Pages > Source : "Deploy from a branch", branche main, dossier /(root), Save.
   4. Après ~1 minute, ton lien est : https://TON-PSEUDO.github.io/NOM-DU-DEPOT/
