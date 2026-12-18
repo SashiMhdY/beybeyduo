@@ -29,10 +29,13 @@ function vTx(mode,fn){
   return vdb().then(d=>new Promise((res,rej)=>{ const tx=d.transaction('clips',mode), q=fn(tx.objectStore('clips')); let out;
     if(q) q.onsuccess=()=>{ out=q.result; }; tx.oncomplete=()=>res(out); tx.onerror=()=>rej(tx.error); tx.onabort=()=>rej(tx.error); }));
 }
-const vClean=c=>{ const o=Object.assign({},c); delete o._u; return o; };
+const vClean=c=>{ const o={}; for(const k in c) if(k[0]!=='_') o[k]=c[k]; return o; };
 const vPut=c=>vTx('readwrite',s=>s.put(vClean(c)));
 const vAll=()=>vTx('readonly',s=>s.getAll()).then(a=>a||[]);
 const vDel=id=>vTx('readwrite',s=>s.delete(id));
+const vCnt=()=>vTx('readonly',s=>s.count()).then(n=>n||0);
+/* fiches anciennes ou incomplètes : valeurs par défaut pour l'affichage */
+function vNorm(c){ if(!Array.isArray(c.n)) c.n=['','']; if(!Array.isArray(c.s)) c.s=[0,0]; if(c.p===undefined) c.p=null; return c; }
 function vUrl(c){ if(!c._u) c._u=URL.createObjectURL(c.blob); return c._u; }
 function vFree(keep){ Object.values(VID.cache).forEach(c=>{ if(c._u&&!(keep&&keep(c))){ try{ URL.revokeObjectURL(c._u); }catch(e){} delete c._u; } }); }
 const vMo=b=>(b/1048576).toFixed(b<1048576*10?1:0).replace('.',',')+' Mo';
@@ -60,10 +63,13 @@ async function vidCam(){
     let s;
     try{ s=await navigator.mediaDevices.getUserMedia({video:v,audio:VCFG.mic}); }
     catch(e){ if(!VCFG.mic) throw e; s=await navigator.mediaDevices.getUserMedia({video:v,audio:false}); }
-    if(!G){ s.getTracks().forEach(t=>t.stop()); return; }
+    if(!G||!VCFG.on||VID.stream){ s.getTracks().forEach(t=>t.stop()); return; }
     VID.stream=s; vidSrc();
-    s.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>{ if(VID.stream===s){ VID.stream=null; if(G&&G.phase!=='count') arena(); } }));
-    if(G&&G.phase!=='count'&&G.phase!=='pick') arena();
+    /* caméra coupée par le système (appel, autre appli) : on la relance une fois, sans boucle */
+    s.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>{ if(VID.stream!==s) return; VID.stream=null; if(VID.src) VID.src.srcObject=null;
+      if(G&&G.phase!=='count') arena();
+      if(G&&VCFG.on&&!VID.retry){ VID.retry=1; setTimeout(()=>{ if(G&&VCFG.on&&!VID.stream&&document.visibilityState==='visible') vidCam(); },1200); } }));
+    if(G&&G.phase!=='count') arena();
   }catch(e){
     vidToast(e&&e.name==='NotAllowedError'?'Caméra refusée : autorise-la dans Réglages, Apps, Safari, Caméra pour filmer les rounds.':'Caméra indisponible : les rounds ne seront pas filmés.');
   }finally{ VID.asking=false; }
@@ -83,6 +89,16 @@ function vidRevive(){
 async function wakeOn(){ try{ if('wakeLock' in navigator&&!VID.wake){ const w=await navigator.wakeLock.request('screen'); VID.wake=w; w.addEventListener('release',()=>{ if(VID.wake===w) VID.wake=null; }); } }catch(e){} }
 function wakeOff(){ const w=VID.wake; VID.wake=null; try{ w&&w.release(); }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&G){ wakeOn(); vidRevive(); } });
+
+/* image de la caméra : l'aperçu visible de l'arène s'il tourne (iOS peut mettre en pause une vidéo cachée), sinon la vidéo cachée */
+function vSrcEl(){ const v=document.querySelector('#camw video.vlv'); return v&&v.videoWidth&&v.readyState>=2?v:VID.src; }
+/* petite vignette JPEG (≈15 Ko) prise au moment du point, pour la liste Mes vidéos (plus léger qu'une vidéo par ligne) */
+function vSnap(){
+  try{ const v=vSrcEl(); if(!v||!v.videoWidth||v.readyState<2) return '';
+    const k=320/Math.max(v.videoWidth,v.videoHeight), cv=document.createElement('canvas'); cv.width=Math.round(v.videoWidth*k); cv.height=Math.round(v.videoHeight*k);
+    cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height); return cv.toDataURL('image/jpeg',.72);
+  }catch(e){ return ''; }
+}
 
 /* ----- enregistrement ----- */
 function vidMime(){
@@ -105,19 +121,22 @@ function vidRecStart(){
   if(VCFG.inc){ const cs=vidCanvasStream(); if(cs) stream=cs; }
   const opt={videoBitsPerSecond:VCFG.q===720?3500000:6000000}; if(VID.stream.getAudioTracks().length) opt.audioBitsPerSecond=128000; if(mime) opt.mimeType=mime;
   let r; try{ r=new MediaRecorder(stream,opt); }catch(e){ try{ r=new MediaRecorder(stream); }catch(e2){ vidCanvasStop(); vidToast('Impossible de lancer l\'enregistrement.'); return; } }
-  const rec={r,chunks:[],mime:r.mimeType||mime||'video/mp4',t0:Date.now(),t1:0,mk:VID.mk,stopping:false,meta:null,disc:false,done:false};
+  const rec={r,chunks:[],mime:r.mimeType||mime||'video/mp4',t0:Date.now(),t1:0,mk:VID.mk,stopping:false,meta:null,th:'',disc:false,done:false};
   r.ondataavailable=e=>{ if(e.data&&e.data.size) rec.chunks.push(e.data); };
-  r.onstop=()=>vidRecDone(rec);
+  /* arrêt imprévu (caméra coupée par le système, erreur) : on range quand même le clip */
+  r.onstop=()=>{ if(VID.rec===rec){ VID.rec=null; clearTimeout(VID.stopT); clearTimeout(VID.maxT); vRecClose(rec); vidCanvasStop(); } vidRecDone(rec); };
   r.onerror=()=>{ if(VID.rec===rec) vidRecStop(); };
   try{ r.start(1000); }catch(e){ vidCanvasStop(); vidToast('Impossible de lancer l\'enregistrement.'); return; }
   VID.rec=rec; VID.reopen=null;
   clearTimeout(VID.maxT); VID.maxT=setTimeout(()=>{ if(VID.rec===rec) vidRecStop(); },VMAX);
+  /* vignette de secours prise au lancer (remplacée par celle du point) */
+  setTimeout(()=>{ if(VID.rec===rec&&!rec.stopping&&!rec.th) rec.th=vSnap(); },4500);
   vidMount();
 }
 /* point marqué ou round nul : on garde encore VTAIL ms d'images, le temps que la toupie s'arrête */
 function vidRoundEnd(){
   const rec=VID.rec;
-  if(rec&&!rec.stopping){ rec.meta=vidMeta(); rec.stopping=true; clearTimeout(VID.stopT); VID.stopT=setTimeout(()=>{ if(VID.rec===rec) vidRecStop(); },VTAIL); }
+  if(rec&&!rec.stopping){ rec.meta=vidMeta(); rec.th=vSnap()||rec.th; rec.stopping=true; clearTimeout(VID.stopT); VID.stopT=setTimeout(()=>{ if(VID.rec===rec) vidRecStop(); },VTAIL); }
   else if(!rec&&VID.reopen){ const c=VID.cache[VID.reopen]; VID.reopen=null; if(c){ Object.assign(c,vidMeta()); vPut(c).catch(()=>{}); } }
 }
 /* « Annuler » : si le clip n'est pas fini, on continue de filmer ; sinon le prochain point corrigera sa fiche */
@@ -128,21 +147,21 @@ function vidUndo(){
 }
 function vidRecStop(){
   const rec=VID.rec; if(!rec) return;
-  VID.rec=null; clearTimeout(VID.stopT); clearTimeout(VID.maxT); rec.t1=Date.now();
-  if(!rec.meta&&!rec.disc){ if(G) rec.meta=vidMeta(true); else rec.disc=true; }
+  VID.rec=null; clearTimeout(VID.stopT); clearTimeout(VID.maxT); vRecClose(rec);
   try{ if(rec.r.state!=='inactive') rec.r.stop(); else vidRecDone(rec); }catch(e){ vidRecDone(rec); }
   vidCanvasStop(); vidMount();
 }
+function vRecClose(rec){ rec.t1=Date.now(); if(!rec.meta&&!rec.disc){ if(G) rec.meta=vidMeta(true); else rec.disc=true; } if(!rec.disc&&!rec.th) rec.th=vSnap(); }
 function vidRecCancel(){ const rec=VID.rec; if(!rec) return; rec.disc=true; vidRecStop(); }
 async function vidRecDone(rec){
   if(rec.done) return; rec.done=true;
   if(rec.disc||!rec.chunks.length){ vidMount(); return; }
   const type=(rec.mime||'video/mp4').split(';')[0], blob=new Blob(rec.chunks,{type});
-  const c=Object.assign({id:rec.t0+'-'+(++VID.n),t:rec.t0,dur:(rec.t1||Date.now())-rec.t0,mime:type,size:blob.size,mk:rec.mk,sh:0,blob},rec.meta);
+  const c=vNorm(Object.assign({id:rec.t0+'-'+(++VID.n),t:rec.t0,dur:(rec.t1||Date.now())-rec.t0,mime:type,size:blob.size,mk:rec.mk,sh:0,blob,th:rec.th||''},rec.meta||{}));
   VID.cache[c.id]=c; VID.last=c;
   /* caméra coupée pendant les 2 s de fin : le ralenti s'affiche quand même dès que le clip est prêt */
   if(G&&!document.getElementById('camw')&&vidRoundClip()===c&&(G.phase==='scored'||G.phase==='over')&&typeof arena==='function') arena(); else vidMount();
-  try{ await vPut(c); vPersist(); }catch(e){ vidToast('Plus assez de place pour garder la vidéo dans l\'appli : envoie-la dans Photos maintenant.'); }
+  try{ await vPut(c); c._db=1; vPersist(); }catch(e){ vidToast('Plus assez de place pour garder la vidéo dans l\'appli : envoie-la dans Photos maintenant.'); }
 }
 
 /* ----- score incrusté dans la vidéo (option) ----- */
@@ -152,7 +171,7 @@ function vidCanvasStream(){
     const cv=VID.cv||(VID.cv=document.createElement('canvas')); if(!cv.captureStream) return null;
     cv.width=src.videoWidth; cv.height=src.videoHeight;
     const cx=cv.getContext('2d'); vidCanvasStop();
-    const loop=()=>{ if(!VID.raf) return; vidDraw(cx,cv,src); VID.raf=requestAnimationFrame(loop); };
+    let last=0; const loop=t=>{ if(!VID.raf) return; if(t-last>=30){ last=t; vidDraw(cx,cv,vSrcEl()); } VID.raf=requestAnimationFrame(loop); };
     vidDraw(cx,cv,src); VID.raf=requestAnimationFrame(loop);
     const s=cv.captureStream(30); VID.stream.getAudioTracks().forEach(t=>s.addTrack(t)); VID.cs=s;
     return s;
@@ -177,7 +196,7 @@ function vidDraw(cx,cv,src){
   const r=VID.rec, m=r&&r.stopping&&r.meta;
   if(m){
     cx.textAlign='center'; cx.lineWidth=6*u; cx.strokeStyle='rgba(0,0,0,.6)';
-    const big=m.p===null||m.p<0?'ROUND NUL':`${(m.k||'').toUpperCase()} FINISH`;
+    const big=m.p===null||m.p<0?'ROUND NUL':m.k?`${m.k.toUpperCase()} FINISH`:`+${m.pts}`;
     cx.font=`700 ${70*u}px ${F}`; cx.fillStyle=m.p>=0?VCOL[m.p]:'#fff'; cx.strokeText(big,W/2,H*.42); cx.fillText(big,W/2,H*.42);
     if(m.p>=0){ const s=`${m.n[m.p]} +${m.pts}`; cx.font=`700 ${40*u}px ${F}`; cx.fillStyle='#fff'; cx.strokeText(s,W/2,H*.42+72*u); cx.fillText(s,W/2,H*.42+72*u); }
   }
@@ -204,7 +223,7 @@ function vidMount(){
       }
     }
     const rb=document.getElementById('vrec'); if(rb) rb.hidden=!VID.rec;
-    const tg=document.getElementById('vtag'); if(tg) tg.textContent=vRateL(VID.rate);
+    const tg=document.getElementById('vtag'); if(tg) tg.innerHTML=VID.rate===1?'<span class="vtl">Vitesse </span>×1':'<span class="vtl">Ralenti </span>×'+String(VID.rate).replace('.',',');
     const pb=document.getElementById('vphb'); if(pb&&c) pb.textContent='Photos'+(c.sh?' ✓':'');
   }
   const ch=document.getElementById('vch'); if(ch) ch.innerHTML=vidChipsIn();
@@ -213,7 +232,8 @@ const vRateL=r=>r===1?'Vitesse normale':'Ralenti ×'+String(r).replace('.',',');
 function vidChipsIn(){
   if(!G||(G.phase!=='scored'&&G.phase!=='over')) return '';
   const c=vidRoundClip(); if(!VCFG.on&&!c) return ''; let h='';
-  if(c) h+=`<button class="chip" onclick="vidRate()">${vRateL(VID.rate)}</button><button class="chip vph" onclick="vidShareLast()">Photos${c.sh?' ✓':''}</button>`;
+  const fd=typeof arenaSplit==='function'&&!!arenaSplit();
+  if(c&&fd) h+=`<button class="chip" onclick="vidRate()">${vRateL(VID.rate)}</button><button class="chip vph" onclick="vidShareLast()">Photos${c.sh?' ✓':''}</button>`;
   else if(VID.rec) h+='<button class="chip" disabled>Vidéo en cours…</button>';
   if(G.phase==='over'){ const n=Object.values(VID.cache).filter(x=>x.mk===VID.mk).length; if(n>1) h+=`<button class="chip vph" onclick="vidShareMatch()">Tout le match dans Photos (${n})</button>`; }
   return h;
@@ -256,13 +276,13 @@ function vDesc(c){
 async function vidGallery(){
   let L=[]; try{ L=await vAll(); }catch(e){}
   const mem=Object.values(VID.cache);
-  L=L.map(c=>{ const m=VID.cache[c.id]; if(m){ m.sh=c.sh||m.sh; return m; } VID.cache[c.id]=c; return c; });
+  L=L.map(c=>{ const m=VID.cache[c.id]; if(m){ m.sh=c.sh||m.sh; m._db=1; return m; } vNorm(c); c._db=1; VID.cache[c.id]=c; return c; });
   mem.forEach(m=>{ if(!L.some(c=>c.id===m.id)) L.push(m); });
   L.sort((a,b)=>b.t-a.t);
   const keep=c=>G&&c.mk===VID.mk; vFree(keep);
   const tot=L.reduce((s,c)=>s+(c.size||0),0), todo=L.filter(c=>!c.sh).slice(0,10), sent=L.filter(c=>c.sh);
   const q=a=>JSON.stringify(a.map(c=>c.id)).replace(/"/g,"'");
-  const rows=L.map(c=>`<div class="vcard"><button class="vth" onclick="vidPlay('${c.id}')" aria-label="Voir la vidéo"><video muted playsinline preload="metadata" src="${vUrl(c)}#t=0.5"></video><span aria-hidden="true">▶</span></button><div class="vinf"><b>${esc(c.n[0])} ${c.s[0]} – ${c.s[1]} ${esc(c.n[1])}</b><small>${vDesc(c)}</small></div><div class="vbt"><button class="chip" onclick="vidShare(['${c.id}'])">Photos${c.sh?' ✓':''}</button><button class="chip dng" onclick="vidDel('${c.id}',this)">Supprimer</button></div></div>`).join('');
+  const rows=L.map(c=>`<div class="vcard"><button class="vth" onclick="vidPlay('${c.id}')" aria-label="Voir la vidéo">${/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(c.th||'')?`<img src="${c.th}" alt="" loading="lazy">`:`<video muted playsinline preload="metadata" src="${vUrl(c)}#t=0.5"></video>`}<span aria-hidden="true">▶</span></button><div class="vinf"><b>${esc(c.n[0])} ${c.s[0]} – ${c.s[1]} ${esc(c.n[1])}</b><small>${vDesc(c)}</small></div><div class="vbt"><button class="chip" onclick="vidShare(['${c.id}'])">Photos${c.sh?' ✓':''}</button><button class="chip dng" onclick="vidDel('${c.id}',this)">Supprimer</button></div></div>`).join('');
   shOpen(`<div class="fwrap" id="vgal"><div class="fh"><h2>Mes vidéos</h2><button class="chip sq" onclick="vidGalClose()" aria-label="Fermer">✕</button></div>
     <div class="fhelp">${L.length?`${L.length} vidéo${L.length>1?'s':''} · ${vMo(tot)}. <b>Photos</b> ouvre le partage de l'iPhone : choisis « Enregistrer la vidéo ». ✓ = déjà envoyée.`:'Aucune vidéo pour l\'instant. Active la vidéo et lance un match : chaque round est filmé.'}</div>
     <div class="vlist">${rows}</div>
@@ -312,7 +332,7 @@ function vidOptsUI(){
     +'<div class="mut note">La caméra filme chaque round, du 3, 2, 1 jusqu\'à 2 secondes après le point, puis le ralenti passe à l\'écran. Pour le mettre dans l\'app Photos : touche <b>Photos</b>, puis « Enregistrer la vidéo ». Avant = la caméra côté écran, face aux joueurs.</div>'
     +'<div class="frame"><button onclick="vidGallery()"><span>Mes vidéos</span><small id="vcount"></small></button></div>';
 }
-async function vidCount(){ const e=document.getElementById('vcount'); if(!e) return; try{ const L=await vAll(); e.textContent=L.length?String(L.length):''; }catch(x){} }
+async function vidCount(){ const e=document.getElementById('vcount'); if(!e) return; try{ const n=await vCnt(); e.textContent=n?String(n):''; }catch(x){} }
 /* bouton Caméra dans l'arène : filmer ou non, à tout moment (le choix est gardé pour les prochains matchs) */
 function vidCamBtn(){
   const on=VCFG.on, ic='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15 10.5l6-3.5v10l-6-3.5z"/>'+(on?'':'<path d="M3 3l18 18"/>')+'</svg>';
@@ -324,7 +344,7 @@ function vidToggle(){
   vidCfgLoad();
   if(!on){ const r=VID.rec; if(r){ if(r.stopping) vidRecStop(); else vidRecCancel(); } VID.reopen=null; vidCamOff(); vidToast('Caméra coupée : les rounds ne sont plus filmés.'); }
   else{ vidToast('Caméra activée : les prochains rounds seront filmés.'); if(G) vidCam(); }
-  if(G&&G.phase!=='count'&&G.phase!=='pick'&&typeof arena==='function') arena(); else if(typeof draw==='function') draw();
+  if(G&&G.phase!=='count'&&typeof arena==='function') arena(); else if(typeof draw==='function') draw();
 }
 /* raccourcis sur l'écran Match */
 function vidMatchChips(){
@@ -333,7 +353,8 @@ function vidMatchChips(){
 }
 
 /* ----- début et fin de match ----- */
-function vidMatchStart(){ VID.mk=Date.now(); VID.reopen=null; wakeOn(); if(VCFG.on) vidCam(); }
+function vTrim(){ Object.values(VID.cache).forEach(c=>{ if(!c._db) return; if(c._u){ try{ URL.revokeObjectURL(c._u); }catch(e){} } delete VID.cache[c.id]; if(VID.last===c) VID.last=null; }); }
+function vidMatchStart(){ if(VID.rec) vidRecStop(); vTrim(); VID.mk=Date.now(); VID.reopen=null; VID.retry=0; wakeOn(); if(VCFG.on) vidCam(); }
 function vidMatchStop(){
   const r=VID.rec; if(r){ if(!r.stopping) r.disc=true; vidRecStop(); }
   VID.reopen=null; vidCamOff(); wakeOff();

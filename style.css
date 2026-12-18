@@ -690,7 +690,7 @@ html.fold .vpl video{max-height:calc(var(--ht,50vh) * .55)}
 .vmc .chip{height:40px}
 /* hauteur de la caméra : portrait (écran fermé) et paysage */
 .arena:not(.pickv):not(.fd) .mid>.cam{min-height:90px}
-@media (orientation:landscape){ .arena:not(.fd) .mid>.cam{flex:none;height:min(46vh,340px);width:min(100%,560px);justify-self:center} }
+@media (orientation:landscape){ .arena:not(.fd) .mid>.cam{flex:none;height:auto;aspect-ratio:4/3;max-height:min(46vh,340px);width:min(100%,560px);min-height:0;justify-self:center} }
 /* arène posée (pli) : la caméra remplit la moitié haute */
 .arena.fd .mid>.cam{flex:1 1 0;min-height:0;width:100%}
 @media (orientation:landscape){ .arena.fd .mid>.cam{grid-column:2;grid-row:2;height:100%;width:min(60vw,100%)} }
@@ -706,7 +706,7 @@ html.fold .vpl video{max-height:calc(var(--ht,50vh) * .55)}
 .vlist{display:grid;gap:var(--sp-2);margin:var(--sp-3) 0}
 .vcard{display:grid;grid-template-columns:128px minmax(0,1fr);grid-template-areas:"t i" "t b";gap:6px var(--sp-3);align-items:center;padding:var(--sp-2);border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
 .vth{grid-area:t;position:relative;width:128px;aspect-ratio:16/9;border:0;padding:0;border-radius:8px;overflow:hidden;background:#000;cursor:pointer}
-.vth video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.vth video,.vth img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .vth span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:22px;text-shadow:0 0 8px #000}
 .vinf{grid-area:i;min-width:0}
 .vinf b{display:block;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -731,7 +731,7 @@ html.fold .vpl video{max-height:calc(var(--ht,50vh) * .55)}
  .bdw>*{margin-left:0!important;margin-right:0!important;min-width:0}
 }
 /* iPhone Duo déplié en paysage : pli vertical au milieu ; affichage à gauche, boutons des deux joueurs à droite, rien sur le pli */
-.arena.fd.fdv{grid-template-columns:calc(50% - var(--hn,40px)/2) var(--hn,40px) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"h . a b" "m . a b";column-gap:0;row-gap:var(--sp-2);padding-bottom:var(--sp-2)}
+.arena.fd.fdv{grid-template-columns:calc(50vw - var(--hn,40px)/2 - var(--sp-3) - env(safe-area-inset-left,0px)) var(--hn,40px) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"h . a b" "m . a b";column-gap:0;row-gap:var(--sp-2);padding-bottom:var(--sp-2)}
 .arena.fd.fdv .s0{grid-area:a;margin-right:6px}.arena.fd.fdv .s1{grid-area:b;margin-left:6px}
 .arena.fd.fdv .mid{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:var(--sp-2);padding-bottom:0;min-height:0}
 .arena.fd.fdv .sb{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);width:100%}
@@ -749,7 +749,21 @@ html.fold .vpl video{max-height:calc(var(--ht,50vh) * .55)}
 .ahd .vcb svg{flex:none;display:block}
 .ahd .vcb .vcl{font-weight:inherit}
 .arena:not(.pickv):not(.fd) .ahd .vcb{height:30px;padding:0 8px}
-@media (max-width:519px){ .ahd .vcb .vcl{display:none} }
+.ahd{container-type:inline-size}
+@container (max-width:470px){ .ahd .vcb .vcl{display:none} }
 /* scores symétriques même sans chrono (avant le premier lancer) : joueur 1 à gauche, joueur 2 à droite, chrono au milieu */
-.arena .sb>.sbp.p0{grid-column:1}.arena .sb>.sbp.p1{grid-column:3}.arena .sb>.tm{grid-column:2}
-.arena.fd.fdv .sb>.sbp.p0{grid-column:1}.arena.fd.fdv .sb>.sbp.p1{grid-column:3}
+@media (orientation:portrait){ .arena:not(.pickv):not(.fd) .sb>.sbp.p0{grid-column:1}.arena:not(.pickv):not(.fd) .sb>.sbp.p1{grid-column:3}.arena:not(.pickv):not(.fd) .sb>.tm{grid-column:2} }
+.arena.fd .sb>.sbp.p0,.arena.fd.fdv .sb>.sbp.p0{grid-column:1}.arena.fd .sb>.sbp.p1,.arena.fd.fdv .sb>.sbp.p1{grid-column:3}.arena.fd .sb>.tm{grid-column:2}
+/* étiquettes sur la vidéo : plus courtes quand la vidéo est étroite (écran extérieur en paysage) */
+.cam{container-type:inline-size}
+@container (max-width:260px){ .vtag .vtl{display:none} .vtag,.vphb{font-size:10px;padding:5px 7px;letter-spacing:.04em} .vrec{font-size:10px} }
+/* arène coupée : la moitié haute affiche, Photos est dans les boutons du bas */
+.arena.fd .vphb{display:none}
+/* 3v3 sur écran coupé : choix des toupies et Valider dans la moitié basse (ou droite), la caméra en haut */
+.arena.pickv.fd .pkb{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:var(--sp-2);min-height:0;padding:var(--sp-2) 0 calc(var(--sp-2) + env(safe-area-inset-bottom,0px))}
+.arena.pickv.fd .pkb .pk{grid-area:auto;min-height:0;overflow:auto;margin:0}
+.arena.pickv.fd .pkb .foot{grid-area:auto;grid-column:1/-1}
+.arena.pickv.fd .pkb .foot .go{width:100%;max-width:none;margin:0}
+.arena.pickv.fd.fdv .pkb{grid-column:3/-1;grid-row:1/-1;padding-top:calc(var(--sp-3) + env(safe-area-inset-top,0px))}
+/* « Premier à N » sur une seule ligne quand l'en-tête est étroit */
+.ahd>span:nth-child(3){white-space:nowrap}

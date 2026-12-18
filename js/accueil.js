@@ -81,7 +81,8 @@ try{ const t0=+localStorage.getItem('arene_dirty')||0; if(t0){ setTimeout(()=>{ 
     localStorage.removeItem('arene_dirty'); localStorage.setItem('arene_bkadd',String(now)); rmShow(); }catch(e){} },Math.max(1200,t0+90000-Date.now())); } }catch(e){}
 ['gesturestart','gesturechange','gestureend'].forEach(g=>document.addEventListener(g,e=>e.preventDefault()));
 const PBOOT=photosBoot().catch(()=>{});
-function updShow(){ const o=document.getElementById('rm'); if(o) o.remove(); const e=document.createElement('div'); e.id='rm'; e.setAttribute('role','status');
+let UPDP=false;
+function updShow(){ if(typeof G!=='undefined'&&G){ UPDP=true; return; } const o=document.getElementById('rm'); if(o) o.remove(); const e=document.createElement('div'); e.id='rm'; e.setAttribute('role','status');
   e.innerHTML='<div><b>Nouvelle version disponible.</b> Recharge pour en profiter. Tes données ne sont pas touchées.</div><div class="fact"><button class="go sm" onclick="location.reload()">Recharger</button><button class="chip" onclick="rmClose()">Plus tard</button></div>'; document.body.appendChild(e); }
 try{ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
   // Bandeau « nouvelle version » : seulement si une version était déjà active quand la mise à jour a été trouvée (pas à la toute première installation).

@@ -131,7 +131,8 @@ function startMatch(){
 function goLandscape(){
   try{
     const d=document.documentElement, f=d.requestFullscreen||d.webkitRequestFullscreen;
-    const lock=()=>{ try{ screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} };
+    /* BeyBeyDuo : pas de rotation forcée sur le grand écran de l'iPhone Duo (portrait plié ou paysage, au choix de l'utilisateur) */
+    const lock=()=>{ if(typeof arenaSplit==='function'&&arenaSplit()) return; try{ screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} };
     if(f){ const p=f.call(d); if(p&&p.then) p.then(lock).catch(lock); else lock(); } else lock();
   }catch(e){}
 }
@@ -146,7 +147,7 @@ function askQuit(){
   const t=LT('Quitter ?'); b.classList.add('ask'); b.textContent=t;
   setTimeout(()=>{ if(Date.now()-QT>=3400){ QT=0; if(b.isConnected){ b.classList.remove('ask'); b.textContent='✕'; } } },3500);
 }
-function stopMatch(){ if(typeof vidMatchStop==='function') vidMatchStop(); leaveLandscape(); run++; stopTimer(); try{ speechSynthesis.cancel(); }catch(e){} document.getElementById('ov').classList.remove('show'); G=null; if(st.tab==='match') draw(); }
+function stopMatch(){ if(typeof vidMatchStop==='function') vidMatchStop(); leaveLandscape(); run++; stopTimer(); try{ speechSynthesis.cancel(); }catch(e){} document.getElementById('ov').classList.remove('show'); G=null; if(st.tab==='match') draw(); if(typeof UPDP!=='undefined'&&UPDP){ UPDP=false; setTimeout(updShow,600); } }
 function pickSlot(p,s){ G.pick[p]=s; arena(); }
 function confirmPick(){ G.cur=[G.pick[0],G.pick[1]]; G.ready=[false,false]; G.phase='ready'; arena(); }
 
@@ -157,7 +158,11 @@ function pickUI(){
     return `<button class="pks ${G.pick[p]===s?'on':''}" ${u?'disabled':''} onclick="pickSlot(${p},${s})">${imgp(r)}<span><b>${esc(r.blade)}</b><small>${u?'Déjà utilisée':esc(r.name)}</small></span></button>`;
   }).join('')+'</div>';
   const ok=G.pick[0]!==null&&G.pick[1]!==null;
-  setOv(`<div class="arena pickv"><div class="ahd">${xbtn}<span>Round ${G.round}</span><span></span></div><div class="mid mut">Chaque joueur choisit sa toupie pour ce round</div>${col(0)}${col(1)}<div class="foot"><button class="go" ${ok?'':'disabled'} onclick="confirmPick()">Valider</button></div></div>`);
+  /* BeyBeyDuo : écran coupé au pli, la caméra en haut (ou à gauche) et le choix des toupies en bas (ou à droite) */
+  const sp=typeof arenaSplit==='function'?arenaSplit():'', fd=!!sp, STG=fd&&typeof vidStage==='function'?vidStage():'';
+  const foot=`<div class="foot"><button class="go" ${ok?'':'disabled'} onclick="confirmPick()">Valider</button></div>`;
+  setOv(`<div class="arena pickv${fd?' fd':''}${sp==='v'?' fdv':''}"><div class="ahd"><div class="ahr">${typeof vidCamBtn==='function'?vidCamBtn():''}${xbtn}</div><span>Round ${G.round}</span><span></span></div><div class="mid mut">${STG}<div>Chaque joueur choisit sa toupie pour ce round</div></div>${fd?`<div class="pkb">${col(0)}${col(1)}${foot}</div>`:col(0)+col(1)+foot}</div>`);
+  if(fd&&typeof vidMount==='function') vidMount();
 }
 const FIN=[['Spin',1],['Over',2],['Burst',2],['Xtreme',3]];
 const FL=k=>k?k+' Finish':'';
