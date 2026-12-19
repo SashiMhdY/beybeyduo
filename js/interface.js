@@ -9,7 +9,7 @@ function zoomOn(){ try{ return localStorage.getItem('arene_zoom')==='1'; }catch(
 let PLI='auto'; try{ const v=localStorage.getItem('arene_pli'); if(v==='on'||v==='off') PLI=v; }catch(e){}
 function foldNow(){ if(PLI==='off') return false; /* le pli horizontal (pose ordinateur) ne concerne que l'orientation portrait : en paysage on garde le plein écran */ if(innerWidth>innerHeight) return false; if(PLI==='on') return true; try{ return !!((navigator.devicePosture&&navigator.devicePosture.type==='folded')||matchMedia('(device-posture: folded)').matches||matchMedia('(vertical-viewport-segments: 2)').matches||matchMedia('(screen-spanning: single-fold-horizontal)').matches); }catch(e){ return false; } }
 /* position du pli : mesurée si le navigateur donne les segments d'écran, sinon milieu de la fenêtre + réglage manuel (arene_pld, en px) */
-const APPV='duo-v12';
+const APPV='duo-v13';
 let PLD=0; try{ PLD=Math.max(-150,Math.min(150,parseInt(localStorage.getItem('arene_pld')||'0',10)||0)); }catch(e){}
 function foldGeom(){ const r=document.documentElement.style, V=innerHeight; let hn=40, hy=V/2;
   /* sans API de pli : le pli est au milieu de l'ÉCRAN physique (la page démarre tout en haut grâce à viewport-fit=cover), pas au milieu de la fenêtre qui s'arrête au-dessus de la barre Safari */

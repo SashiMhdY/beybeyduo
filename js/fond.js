@@ -11,6 +11,8 @@ function bgFrame(t,id){
   if(id!==bgRun) return; requestAnimationFrame(tt=>bgFrame(tt,id));
   if(document.hidden||!BG.cv) return;
   if(t-(BG.last||0)<32) return; BG.last=t; const fm=document.getElementById('fm'); if(fm&&fm.classList.contains('show')) return;
+  /* BeyBeyDuo : pendant un match, l'arène (opaque) couvre le fond : on ne le redessine pas (batterie, et plus de marge pour la vidéo) */
+  const ov=document.getElementById('ov'); if(ov&&ov.classList.contains('show')) return;
   const c=BG.cv.getContext('2d'),P=bgPal(); c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,BG.cv.width,BG.cv.height); c.setTransform(BG.d,0,0,BG.d,0,0);
   if(bgMode==='hex'){
     if(!BG.hex||BG.hexTheme!==document.documentElement.dataset.theme) bgHexLayer(P);

@@ -14,7 +14,8 @@ Contenu du dossier
   stats.js          stats avancées ATK/DEF/STA, dash, burst, hauteur (facultatif)
   ph.js             mesures en plus : diamètres des blades, dents et hauteur des bits (facultatif)
   lib/              deux petites bibliothèques pour les QR codes (création et lecture caméra)
-  sw.js             le mode hors ligne (le site s'ouvre sans internet après une première visite)
+  sw.js             le mode hors ligne (le site s'ouvre sans internet après une première visite,
+                    et depuis le cache si le réseau met plus de 3 s à répondre)
   avatars/          les 16 avatars de profil
   CREDITS.txt       crédits et licences (bibliothèques, polices, catalogue)
   photos/           les photos du catalogue (photos/cat) et tes éventuelles photos de data.js

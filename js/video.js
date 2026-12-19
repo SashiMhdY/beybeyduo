@@ -1,6 +1,9 @@
 /* ===== BeyBeyDuo : vidéo des rounds =====
    La caméra filme chaque round : l'enregistrement démarre avec le 3, 2, 1 et s'arrête 2 s après le point
    (ou le round nul). Le ralenti passe ensuite à l'écran. Les clips sont gardés dans l'appli (IndexedDB).
+   Infos sur la vidéo (réglage, activé par défaut) : pseudos, toupies et score incrustés, le finish en grand à la fin.
+   Highlight : en fin de match, les secondes -7 à -2 de chaque round recollées, montage en direct dans le téléphone.
+   Caméra : avant sur le grand écran, arrière principale sur l'écran extérieur (réglable dans Options).
    Photos : une web app ne peut pas écrire seule dans l'app Photos ; le bouton « Photos » ouvre la feuille
    de partage d'iOS, où « Enregistrer la vidéo » range le clip dans Photos. */
 
@@ -13,7 +16,7 @@ function vidCfgLoad(){
 }
 vidCfgLoad();
 const VTAIL=2000, VMAX=180000, VCOL=['#39ff8c','#ff2d95'];
-const VID={stream:null,asking:false,rec:null,stopT:0,maxT:0,last:null,rate:.5,mk:0,cache:{},src:null,cv:null,cs:null,raf:0,wake:null,n:0,reopen:null,toastT:0,persist:false,hrate:1,fin:null};
+const VID={stream:null,asking:false,rec:null,stopT:0,maxT:0,last:null,rate:.5,mk:0,cache:{},src:null,cv:null,cs:null,raf:0,wake:null,n:0,reopen:null,toastT:0,persist:false,hrate:1,fin:null,retry:0,face:'',faceT:0};
 
 const vidOn=()=>VCFG.on&&!!VID.stream;
 /* caméra selon l'écran : grand écran déplié = réglage « grand écran » (avant par défaut, face aux joueurs) ;
@@ -58,6 +61,7 @@ function vidSrc(){
 }
 async function vidCam(){
   if(VID.stream||VID.asking||!VCFG.on) return;
+  vFonts();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ vidToast('La caméra n\'est pas disponible ici : les rounds ne seront pas filmés.'); return; }
   VID.asking=true;
   const W=VCFG.q===720?1280:1920, H=VCFG.q===720?720:1080;
@@ -197,15 +201,33 @@ function vidCanvasStop(){
   if(VID.raf) cancelAnimationFrame(VID.raf); VID.raf=0;
   if(VID.cs){ VID.cs.getVideoTracks().forEach(t=>{ try{ t.stop(); }catch(e){} }); VID.cs=null; }
 }
+/* textes sur la vidéo (enregistrement et highlight) */
+const VFT='"Chakra Petch",system-ui,sans-serif';
+function vTxt(cx,t,x,y,font,fill,stroke){ cx.font=font; if(stroke){ cx.lineWidth=stroke; cx.strokeStyle='rgba(0,0,0,.6)'; cx.strokeText(t,x,y); } cx.fillStyle=fill; cx.fillText(t,x,y); }
+function vFit(cx,t,max,size,wt){ let s=size; cx.font=`${wt} ${s}px ${VFT}`; const w=cx.measureText(t).width; if(w>max) s=Math.max(10,Math.floor(s*max/w)); return `${wt} ${s}px ${VFT}`; }
+/* calques : ce qui ne change pas d'une image à l'autre (bandeau, logo) est dessiné une seule fois, puis recopié
+   (30 fois par seconde, le texte détouré coûte cher au téléphone pendant qu'il filme) */
+const VLY={};
+function vLayer(cx,id,k,x,y,w,h,draw){
+  const L=VLY[id]||(VLY[id]={k:null,cv:document.createElement('canvas')}); x=Math.floor(x); y=Math.floor(y);
+  if(L.k!==k){ L.cv.width=Math.max(1,Math.ceil(w)); L.cv.height=Math.max(1,Math.ceil(h)); const o=L.cv.getContext('2d'); o.translate(-x,-y); draw(o); L.k=k; }
+  cx.drawImage(L.cv,x,y);
+}
+/* police chargée après coup : les calques sont redessinés avec la bonne */
+if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',()=>{ for(const id in VLY) VLY[id].k=null; });
+function vFonts(){ try{ if(document.fonts&&document.fonts.load) ['600','700'].forEach(w=>document.fonts.load(`${w} 20px "Chakra Petch"`).catch(()=>{})); }catch(e){} }
+const vBarL=(cx,W,H,u,n,bl,s,label)=>{ const y=Math.floor(H-150*u); vLayer(cx,'bar',JSON.stringify([W,H,n,bl,s,label,typeof LP==='function'?LP():0]),0,y,W,H-y,o=>vBar(o,W,H,u,n,bl,s,label)); };
+const vBannerL=(cx,W,H,u,p,k,pts,n)=>{ const y=Math.floor(H*.4-48*u); vLayer(cx,'ban',JSON.stringify([W,H,p,k,pts,n]),0,y,W,160*u,o=>vBanner(o,W,H,u,p,k,pts,n)); };
+const vLogo=(cx,W,H,u,t,right,col,wt)=>vLayer(cx,'lg'+t,[W,H].join('|'),right?W-240*u:0,0,240*u,64*u,o=>{ o.textBaseline='middle'; o.textAlign=right?'right':'left'; vTxt(o,t,right?W-22*u:22*u,32*u,`${wt} ${20*u}px ${VFT}`,col,4*u); });
 function vidDraw(cx,cv,src){
   const W=cv.width,H=cv.height,u=Math.min(W,H)/720;
   try{ cx.drawImage(src,0,0,W,H); }catch(e){}
   if(!G) return;
   let bl=['','']; try{ bl=[cur(0).blade||'',cur(1).blade||'']; }catch(e){}
-  vBar(cx,W,H,u,G.M.names,bl,G.score,`${G.bo>1?'M'+G.mn+' · ':''}ROUND ${G.round}`);
-  cx.textBaseline='middle'; cx.textAlign='left'; vTxt(cx,'BEYBEYDUO',22*u,32*u,`600 ${20*u}px ${VFT}`,'rgba(255,255,255,.85)',4*u);
+  vBarL(cx,W,H,u,G.M.names,bl,G.score,`${G.bo>1?'M'+G.mn+' · ':''}ROUND ${G.round}`);
+  vLogo(cx,W,H,u,'BEYBEYDUO',0,'rgba(255,255,255,.85)',600);
   const r=VID.rec, m=r&&r.stopping&&r.meta;
-  if(m) vBanner(cx,W,H,u,m.p,m.k,m.pts,m.n);
+  if(m) vBannerL(cx,W,H,u,m.p,m.k,m.pts,m.n);
 }
 /* bandeau du bas : pseudo et score de chaque joueur, sa toupie dessous, le round au milieu */
 function vBar(cx,W,H,u,n,bl,s,label){
@@ -421,6 +443,7 @@ function vidHighlight(mk){
   mk=mk||VID.mk; const L=vHlSrc(mk); if(L.length<2) return;
   const old=vHlFind(mk,L); if(old) return vidBig(old.id);
   if(VID.rec||VID.fin){ vidToast('Attends la fin de la vidéo du round.'); return; }
+  vFonts();
   const cv=document.createElement('canvas');
   if(typeof MediaRecorder==='undefined'||!cv.captureStream||vidMime()===null){ vidToast('Cet appareil ne sait pas monter de vidéo ici.'); return; }
   /* tout ce qui demande un toucher se fait tout de suite : son de la vidéo source et contexte audio */
@@ -538,9 +561,6 @@ function vRpPlay(){ const sm=document.querySelector('#camw video.vrp'); if(sm){ 
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&VHL){ vidHlCancel(); vidToast('Highlight interrompu : garde l\'appli ouverte pendant le montage, puis relance-le.'); } });
 
 /* dessin d'une image du highlight */
-const VFT='"Chakra Petch",system-ui,sans-serif';
-function vTxt(cx,t,x,y,font,fill,stroke){ cx.font=font; if(stroke){ cx.lineWidth=stroke; cx.strokeStyle='rgba(0,0,0,.6)'; cx.strokeText(t,x,y); } cx.fillStyle=fill; cx.fillText(t,x,y); }
-function vFit(cx,t,max,size,wt){ let s=size; cx.font=`${wt} ${s}px ${VFT}`; const w=cx.measureText(t).width; if(w>max) s=Math.max(10,Math.floor(s*max/w)); return `${wt} ${s}px ${VFT}`; }
 function vHlBg(cx,W,H){
   cx.fillStyle='#07080d'; cx.fillRect(0,0,W,H);
   let g=cx.createLinearGradient(0,0,W*.5,0); g.addColorStop(0,'rgba(57,255,140,.16)'); g.addColorStop(1,'rgba(57,255,140,0)'); cx.fillStyle=g; cx.fillRect(0,0,W*.5,H);
@@ -556,11 +576,11 @@ function vHlDraw(h){
     const after=v.currentTime>=sg.pt;
     /* vidéo sans infos incrustées : bandeau (score avant puis après le point) ; dans tous les cas, le finish en grand sur la fin de l'extrait
        (dans la vidéo du round, il n'apparaît qu'après l'appui, hors de l'extrait) */
-    if(!c.inc){ const s=c.s.slice(); if(!after&&c.p>=0) s[c.p]=Math.max(0,s[c.p]-(c.pts||0)); vBar(cx,W,H,u,c.n,c.b,s,`${c.bo?'M'+(c.mn||1)+' · ':''}ROUND ${c.round||1}`); }
-    if(after) vBanner(cx,W,H,u,c.p,c.k,c.pts,c.n);
+    if(!c.inc){ const s=c.s.slice(); if(!after&&c.p>=0) s[c.p]=Math.max(0,s[c.p]-(c.pts||0)); vBarL(cx,W,H,u,c.n,c.b,s,`${c.bo?'M'+(c.mn||1)+' · ':''}ROUND ${c.round||1}`); }
+    if(after) vBannerL(cx,W,H,u,c.p,c.k,c.pts,c.n);
     /* « BEYBEYDUO » est déjà incrusté en haut à gauche des vidéos avec infos : HIGHLIGHT va en haut à droite */
-    if(!c.inc){ cx.textAlign='left'; vTxt(cx,'BEYBEYDUO',22*u,32*u,`600 ${20*u}px ${VFT}`,'rgba(255,255,255,.85)',4*u); }
-    cx.textAlign='right'; vTxt(cx,'HIGHLIGHT',W-22*u,32*u,`700 ${20*u}px ${VFT}`,'#f5b800',4*u);
+    if(!c.inc) vLogo(cx,W,H,u,'BEYBEYDUO',0,'rgba(255,255,255,.85)',600);
+    vLogo(cx,W,H,u,'HIGHLIGHT',1,'#f5b800',700);
     /* vignette de Mes vidéos : le dernier point du match */
     if(after&&!sg.shot&&v.currentTime>=sg.pt+.35){ sg.shot=true; const t=vThumb(h.cv,W,H); if(t) h.th=t; }
     return;

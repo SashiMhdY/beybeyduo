@@ -78,7 +78,6 @@ function cpSel(){
     p.innerHTML=x?((y.im?`<img src="${y.im}" alt="" loading="lazy">`:'<span class="cpn"></span>')+(y.w?`<small>${y.w} g</small>`:'')):''; });
   cpCx(); cpCxT();
 }
-const CXW=n=>typeof PHLC==='undefined'?0:1;
 function cxPre(name){ // pièces probables d'un blade CX d'après son nom
   const tk=String(name).replace(/([a-z])([A-Z])/g,'$1 $2').split(/\s+/), AL={Brave:'Courage',Bucks:'Stag',Antlers:'Antler'}, t2=tk.map(x=>AL[x]||x);
   const lc=t2.find(x=>PHLC[x])||'', mb=t2.find(x=>PHMB[x]&&x!==lc)||'', l2=t2[t2.length-1], f4=!!(l2.length===2&&PHOV[l2[0]]&&PHAB[l2[1]]);

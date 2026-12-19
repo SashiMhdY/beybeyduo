@@ -16,7 +16,6 @@ body.ishome .hdr,body.ishome .sub,body.ishome #ctl{display:none}
 .hm-av{position:relative;width:40px;height:40px;flex:none}.hm-av em{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);padding:0 4px;background:var(--surface);border:1px solid var(--frame);color:var(--accent);font:var(--fw-bold) 8px/12px var(--font);font-style:normal;letter-spacing:.02em}.hm-av svg{position:absolute;inset:0;width:100%;height:100%}.hm-av i{position:absolute;inset:5px;border-radius:50%;display:grid;place-items:center;background:var(--surface);color:var(--accent);font:var(--fw-bold) 15px var(--font);font-style:normal;overflow:hidden}.hm-av i img{width:100%;height:100%;object-fit:cover}
 .hm-logo{text-align:center;font:var(--fw-bold) var(--fs-lg)/1 var(--font);letter-spacing:.16em}
 .hm-r{display:flex;align-items:center;gap:var(--sp-2)}
-.hm-pill{height:40px;padding:0 var(--sp-3);border:1px solid var(--frame);background:var(--surface);color:var(--accent);font:var(--fw-semi) var(--fs-sm) var(--font);letter-spacing:.06em;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;clip-path:var(--poly-s,none)}
 .hm-ic{width:44px;height:40px;display:grid;place-items:center;border:0;position:relative;isolation:isolate;background:var(--frame);color:var(--text);clip-path:var(--poly-s,none)}.hm-ic:before{content:'';position:absolute;inset:1px;z-index:-1;background:var(--surface);clip-path:var(--poly-si,none)}
 .hm-arena{display:grid;place-items:center;margin-top:-14px}
 #hstg{display:block;width:min(100%,380px);aspect-ratio:1/1}
@@ -24,7 +23,7 @@ body.ishome .hdr,body.ishome .sub,body.ishome #ctl{display:none}
 .hm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-2)}
 .hmb{height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;position:relative;isolation:isolate;background:var(--frame);color:var(--text);font:var(--fw-semi) var(--fs-sm) var(--font);letter-spacing:.06em;text-transform:uppercase;clip-path:var(--poly-s,none);padding:0 4px}.hmb:before{content:'';position:absolute;inset:1px;z-index:-1;background:var(--surface);clip-path:var(--poly-si,none)}
 .hmb small{font-size:10px;letter-spacing:.02em;text-transform:none;color:var(--muted,var(--text));opacity:.7;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hmb:active,.hm-ic:active,.hm-pill:active,.hm-go:active{transform:scale(.97);filter:brightness(1.25)}
+.hmb:active,.hm-ic:active,.hm-go:active{transform:scale(.97);filter:brightness(1.25)}
 @media (max-height:700px){.hm-go{height:52px}.hmb{height:50px}}
 @media (orientation:portrait) and (min-height:600px){html.hmp,html.hmp body{overflow:hidden;overscroll-behavior:none;height:100%}}
 .hm-cl,.hm-cr{display:contents}
@@ -142,8 +141,6 @@ details[open] summary{background:var(--accent-soft)}
 .bslot{display:grid;justify-items:center;gap:6px;min-width:0}
 .bslot select{height:36px;padding:0 var(--sp-1);font-size:var(--fs-sm)}
 .sl{font:var(--fw-semi) var(--fs-xs) var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--text-2)}
-.bres{display:grid;gap:var(--sp-2);justify-items:center;text-align:center}.bres .tot{text-align:center;font-size:var(--fs-2xl)}
-.bres .sb{max-width:320px}.bres .sb i{font-size:var(--fs-sm);grid-template-columns:14px 1fr 30px}.bres .sb i u{height:6px}.bres .sb i b{font-size:var(--fs-sm)}
 .cmp{gap:var(--sp-1)}.ch{display:flex;justify-content:space-between;gap:var(--sp-2);font:var(--fw-semi) var(--fs-lg) var(--font);padding:0 var(--sp-2)}
 .ch span{min-width:0;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cr{display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:center;text-align:center;padding:5px 0;border-top:1px solid var(--border)}
@@ -334,8 +331,7 @@ button,.tabs{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
  .arena:not(.pickv):not(.fd) .win{font-size:var(--fs-md);line-height:1.1;margin-top:var(--sp-1)}
  .arena:not(.pickv):not(.fd) .mid .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
  .arena:not(.pickv):not(.fd) .mid .row2 .chip{padding:0 2px;font-size:var(--fs-sm);letter-spacing:.02em}
- .arena:not(.pickv):not(.fd) .mid .row2 .chip:nth-child(3),.arena:not(.pickv):not(.fd) .mid .row2 .go{grid-column:1/-1}
- .arena:not(.pickv):not(.fd) .mid .row2 .chip:first-child:nth-last-child(2){grid-column:1/-1}
+ .arena:not(.pickv):not(.fd) .mid .row2 .go,.arena:not(.pickv):not(.fd) .mid .row2 .vch .chip{grid-column:1/-1}
  #fm .fwrap:has(.qrbox){max-width:none;grid-template-columns:auto 1fr;column-gap:var(--sp-4);align-content:start}
  #fm .fwrap:has(.qrbox)>.fh{grid-column:1/-1}
  #fm .fwrap:has(.qrbox)>.qrbox{grid-column:1;grid-row:2/6;margin:0;width:min(68vh,300px)}
@@ -604,8 +600,7 @@ button,.chip,.cso,.csb,label,select,input{touch-action:manipulation;-webkit-tap-
  .arena:not(.pickv):not(.fd) #stg{flex:1 1 0;min-height:0;width:auto;height:auto;max-width:100%;aspect-ratio:1;margin:0}
  .arena:not(.pickv):not(.fd) .mid .go{height:var(--ctl-h)}
  .arena:not(.pickv):not(.fd) .mid .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
- .arena:not(.pickv):not(.fd) .mid .row2 .chip:nth-child(3),.arena:not(.pickv):not(.fd) .mid .row2 .go{grid-column:1/-1}
- .arena:not(.pickv):not(.fd) .mid .row2 .chip:first-child:nth-last-child(2){grid-column:1/-1}
+ .arena:not(.pickv):not(.fd) .mid .row2 .go,.arena:not(.pickv):not(.fd) .mid .row2 .vch .chip:only-child{grid-column:1/-1}
  .arena:not(.pickv):not(.fd) .side{padding:var(--sp-2);gap:6px;grid-template-columns:minmax(0,1fr);align-content:end}
  .arena:not(.pickv):not(.fd) .side .si{display:none}
  .arena:not(.pickv):not(.fd) .pn2{display:block}
@@ -640,9 +635,6 @@ html.fold .act{bottom:var(--sp-2)}
 .arena.fd #stg{flex:1 1 0;min-height:0;width:auto;height:auto;max-width:100%;aspect-ratio:1;margin:0}
 .arena.fd.fin #stg{display:none}
 .arena.fd .mid .go{height:var(--ctl-h)}
-.arena.fd .mid .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
-.arena.fd .mid .row2 .chip:nth-child(3),.arena.fd .mid .row2 .go{grid-column:1/-1}
-.arena.fd .mid .row2 .chip:first-child:nth-last-child(2){grid-column:1/-1}
 .arena.fd .side{padding:var(--sp-2);gap:6px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-content:stretch;min-height:0;padding-bottom:calc(var(--sp-2) + env(safe-area-inset-bottom,0px))}
 .arena.fd .side .si{display:none}
 .arena.fd .pn2{display:block}
@@ -754,9 +746,8 @@ html.fold .vpl video{max-height:calc(var(--ht,50vh) * .55)}
 /* scores symétriques même sans chrono (avant le premier lancer) : joueur 1 à gauche, joueur 2 à droite, chrono au milieu */
 @media (orientation:portrait){ .arena:not(.pickv):not(.fd) .sb>.sbp.p0{grid-column:1}.arena:not(.pickv):not(.fd) .sb>.sbp.p1{grid-column:3}.arena:not(.pickv):not(.fd) .sb>.tm{grid-column:2} }
 .arena.fd .sb>.sbp.p0,.arena.fd.fdv .sb>.sbp.p0{grid-column:1}.arena.fd .sb>.sbp.p1,.arena.fd.fdv .sb>.sbp.p1{grid-column:3}.arena.fd .sb>.tm{grid-column:2}
-/* étiquettes sur la vidéo : plus courtes quand la vidéo est étroite (écran extérieur en paysage) */
+/* étiquettes sur la vidéo : plus courtes quand la vidéo est étroite (écran extérieur en paysage), voir plus bas */
 .cam{container-type:inline-size}
-@container (max-width:260px){ .vtag .vtl{display:none} .vtag,.vphb{font-size:10px;padding:5px 7px;letter-spacing:.04em} .vrec{font-size:10px} }
 /* arène coupée : la moitié haute affiche, Photos est dans les boutons du bas */
 .arena.fd .vphb{display:none}
 /* 3v3 sur écran coupé : choix des toupies et Valider dans la moitié basse (ou droite), la caméra en haut */
@@ -775,9 +766,9 @@ html.fold .vpl video{max-height:calc(var(--ht,50vh) * .55)}
 .vbgb{position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:8px;padding:7px 10px;font:700 12px/1 var(--font);letter-spacing:.08em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.6);cursor:pointer}
 .vbgb svg{display:block}
 .cam video.vrp{cursor:zoom-in}
-@container (max-width:260px){ .vbgb{padding:5px 6px} .vbgb .vtl{display:none} }
-.chip.vbgc{display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.chip.vbgc svg{flex:none}
+@container (max-width:260px){ .vtag .vtl,.vbgb .vtl{display:none} .vtag,.vphb{font-size:10px;padding:5px 7px;letter-spacing:.04em} .vrec{font-size:10px} .vbgb{padding:5px 6px} }
+.chip.vbgc,.chip.vhlc{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.chip.vbgc svg,.chip.vhlc svg{flex:none}.chip.vhlc svg{color:#f5b800}
 /* vidéo agrandie */
 .vbig{position:fixed;inset:0;z-index:9000;background:#000;color:#fff;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .vbig .vbw{position:relative;min-height:0;min-width:0;display:grid}
@@ -808,14 +799,9 @@ html.fold .vpl video{max-height:calc(var(--ht,50vh) * .55)}
 .vbig .vhp i{display:block;height:100%;width:0;background:linear-gradient(90deg,#39ff8c,#ff2d95);border-radius:4px;transition:width .25s linear}
 .vbig .vhn{text-align:center;font:var(--fs-xs) var(--font);color:rgba(255,255,255,.65)}
 .vbig .vbb.vb1{grid-template-columns:1fr}
-.chip.vhlc{display:inline-flex;align-items:center;justify-content:center;gap:6px}.chip.vhlc svg{flex:none;color:#f5b800}
 .vhlt{font-style:normal;font-size:.75em;font-weight:var(--fw-semi);padding:1px 6px;border-radius:6px;background:linear-gradient(90deg,rgba(57,255,140,.25),rgba(255,45,149,.25));margin-right:4px;vertical-align:1px}
-/* fin de match sur l'écran entier : Highlight et Tout dans Photos côte à côte (portrait) ou l'un sous l'autre (colonne étroite du paysage), puis Fermer et Partager */
+/* fin de match sur l'écran entier : libellés courts (Highlight et Tout dans Photos côte à côte en portrait, l'un sous l'autre en paysage) */
 .arena:not(.pickv):not(.fd) .vlx,.arena:not(.pickv):not(.fd) .vlx2{display:none}
-.arena:not(.pickv):not(.fd) .mid .row2>.chip:nth-child(3){grid-column:auto}
-.arena:not(.pickv):not(.fd) .mid .row2 .vch .chip:nth-child(n){grid-column:auto}
-.arena:not(.pickv):not(.fd) .mid .row2 .vch .chip:only-child{grid-column:1/-1}
-@media (orientation:landscape){ .arena:not(.pickv):not(.fd) .mid .row2 .vch .chip:nth-child(n){grid-column:1/-1} }
 /* écran sombre pendant le round : voile noir qui laisse passer les appuis */
 .dimv{position:fixed;inset:0;z-index:8500;background:#000;opacity:0;pointer-events:none;transition:opacity .15s ease-out}
 .dimv.on{opacity:.9;transition:opacity 1.2s ease-in}
