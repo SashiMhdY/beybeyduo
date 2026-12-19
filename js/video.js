@@ -4,18 +4,21 @@
    Photos : une web app ne peut pas écrire seule dans l'app Photos ; le bouton « Photos » ouvre la feuille
    de partage d'iOS, où « Enregistrer la vidéo » range le clip dans Photos. */
 
-const VKEY={on:'arene_vid',cam:'arene_vcam',mic:'arene_vmic',q:'arene_vq',inc:'arene_vinc'};
-const VCFG={on:true,cam:'user',mic:true,q:1080,inc:false};
+const VKEY={on:'arene_vid',cam:'arene_vcam',camx:'arene_vcamx',mic:'arene_vmic',q:'arene_vq',inc:'arene_vinc'};
+const VCFG={on:true,cam:'user',camx:'environment',mic:true,q:1080,inc:true};
 function vidCfgLoad(){
   const g=(k,d)=>{ try{ const v=localStorage.getItem(k); return v===null?d:v; }catch(e){ return d; } };
-  VCFG.on=g(VKEY.on,'1')==='1'; VCFG.cam=g(VKEY.cam,'user')==='environment'?'environment':'user';
-  VCFG.mic=g(VKEY.mic,'1')==='1'; VCFG.q=g(VKEY.q,'1080')==='720'?720:1080; VCFG.inc=g(VKEY.inc,'0')==='1';
+  VCFG.on=g(VKEY.on,'1')==='1'; VCFG.cam=g(VKEY.cam,'user')==='environment'?'environment':'user'; VCFG.camx=g(VKEY.camx,'environment')==='user'?'user':'environment';
+  VCFG.mic=g(VKEY.mic,'1')==='1'; VCFG.q=g(VKEY.q,'1080')==='720'?720:1080; VCFG.inc=g(VKEY.inc,'1')==='1';
 }
 vidCfgLoad();
 const VTAIL=2000, VMAX=180000, VCOL=['#39ff8c','#ff2d95'];
 const VID={stream:null,asking:false,rec:null,stopT:0,maxT:0,last:null,rate:.5,mk:0,cache:{},src:null,cv:null,cs:null,raf:0,wake:null,n:0,reopen:null,toastT:0,persist:false,hrate:1,fin:null};
 
 const vidOn=()=>VCFG.on&&!!VID.stream;
+/* caméra selon l'écran : grand écran déplié = réglage « grand écran » (avant par défaut, face aux joueurs) ;
+   écran extérieur (ou téléphone classique) = réglage « écran extérieur » (arrière par défaut : la caméra principale, la meilleure) */
+const vFace=()=>(typeof duoScreen==='function'&&duoScreen())?VCFG.cam:VCFG.camx;
 
 /* ----- stockage des clips (IndexedDB, base séparée des toupies) ----- */
 const VDB={p:null};
@@ -58,15 +61,18 @@ async function vidCam(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ vidToast('La caméra n\'est pas disponible ici : les rounds ne seront pas filmés.'); return; }
   VID.asking=true;
   const W=VCFG.q===720?1280:1920, H=VCFG.q===720?720:1080;
-  const v={facingMode:{ideal:VCFG.cam},width:{ideal:W},height:{ideal:H},frameRate:{ideal:30}};
+  const face=vFace(), v={facingMode:{ideal:face},width:{ideal:W},height:{ideal:H},frameRate:{ideal:30}};
   try{
     let s;
     try{ s=await navigator.mediaDevices.getUserMedia({video:v,audio:VCFG.mic}); }
     catch(e){ if(!VCFG.mic) throw e; s=await navigator.mediaDevices.getUserMedia({video:v,audio:false}); }
     if(!G||!VCFG.on||VID.stream){ s.getTracks().forEach(t=>t.stop()); return; }
-    VID.stream=s; vidSrc();
+    VID.stream=s; VID.face=face; vidSrc();
     /* caméra coupée par le système (appel, autre appli) : on la relance une fois, sans boucle */
-    s.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>{ if(VID.stream!==s) return; VID.stream=null; if(VID.src) VID.src.srcObject=null;
+    s.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>{ if(VID.stream!==s) return;
+      /* l'enregistrement du score incrusté filme le canevas, qui ne s'arrête pas seul : on range le clip tout de suite */
+      if(VID.rec) vidRecStop();
+      VID.stream=null; if(VID.src) VID.src.srcObject=null;
       if(G&&G.phase!=='count') arena();
       if(G&&VCFG.on&&!VID.retry){ VID.retry=1; setTimeout(()=>{ if(G&&VCFG.on&&!VID.stream&&document.visibilityState==='visible') vidCam(); },1200); } }));
     if(G&&G.phase!=='count') arena();
@@ -74,6 +80,14 @@ async function vidCam(){
     vidToast(e&&e.name==='NotAllowedError'?'Caméra refusée : autorise-la dans Réglages, Apps, Safari, Caméra pour filmer les rounds.':'Caméra indisponible : les rounds ne seront pas filmés.');
   }finally{ VID.asking=false; }
 }
+/* écran plié ou déplié pendant le match : on passe à la caméra de cet écran, entre deux rounds */
+function vidFaceCheck(){
+  clearTimeout(VID.faceT);
+  if(!G||!VCFG.on||!VID.stream||VID.asking||VID.face===vFace()) return;
+  if(VID.rec||G.phase==='count'||G.phase==='fight'){ VID.faceT=setTimeout(vidFaceCheck,1500); return; }
+  vidCamOff(); vidCam();
+}
+addEventListener('resize',()=>{ clearTimeout(VID.faceT); VID.faceT=setTimeout(vidFaceCheck,600); });
 function vidCamOff(){
   if(VID.stream) VID.stream.getTracks().forEach(t=>{ try{ t.stop(); }catch(e){} });
   VID.stream=null; if(VID.src) VID.src.srcObject=null;
@@ -166,7 +180,7 @@ async function vidRecDone(rec){
   try{ await vPut(c); c._db=1; vPersist(); }catch(e){ vidToast('Plus assez de place pour garder la vidéo dans l\'appli : envoie-la dans Photos maintenant.'); }
 }
 
-/* ----- score incrusté dans la vidéo (option) ----- */
+/* ----- infos incrustées dans la vidéo (option, activée par défaut) : pseudos, toupies et score pendant le round, finish en grand à la fin ----- */
 function vidCanvasStream(){
   try{
     const src=VID.src; if(!src||!src.videoWidth) return null;
@@ -184,25 +198,36 @@ function vidCanvasStop(){
   if(VID.cs){ VID.cs.getVideoTracks().forEach(t=>{ try{ t.stop(); }catch(e){} }); VID.cs=null; }
 }
 function vidDraw(cx,cv,src){
-  const W=cv.width,H=cv.height,u=Math.min(W,H)/720,F='"Chakra Petch",system-ui,sans-serif';
+  const W=cv.width,H=cv.height,u=Math.min(W,H)/720;
   try{ cx.drawImage(src,0,0,W,H); }catch(e){}
   if(!G) return;
-  const bh=96*u, g=cx.createLinearGradient(0,H-bh*1.7,0,H);
-  g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.78)'); cx.fillStyle=g; cx.fillRect(0,H-bh*1.7,W,bh*1.7);
-  cx.textBaseline='middle'; const y=H-bh/2;
-  cx.font=`700 ${36*u}px ${F}`;
-  const a=typeof LP==='function'?LP():0, b=1-a;
-  cx.textAlign='left'; cx.fillStyle=VCOL[a]; cx.fillText(`${G.M.names[a]}  ${G.score[a]}`,26*u,y);
-  cx.textAlign='right'; cx.fillStyle=VCOL[b]; cx.fillText(`${G.score[b]}  ${G.M.names[b]}`,W-26*u,y);
-  cx.textAlign='center'; cx.fillStyle='#fff'; cx.font=`600 ${22*u}px ${F}`; cx.fillText(`ROUND ${G.round}`,W/2,y);
-  cx.textAlign='left'; cx.fillStyle='rgba(255,255,255,.85)'; cx.font=`600 ${20*u}px ${F}`; cx.fillText('BEYBEYDUO',22*u,32*u);
+  let bl=['','']; try{ bl=[cur(0).blade||'',cur(1).blade||'']; }catch(e){}
+  vBar(cx,W,H,u,G.M.names,bl,G.score,`${G.bo>1?'M'+G.mn+' · ':''}ROUND ${G.round}`);
+  cx.textBaseline='middle'; cx.textAlign='left'; vTxt(cx,'BEYBEYDUO',22*u,32*u,`600 ${20*u}px ${VFT}`,'rgba(255,255,255,.85)',4*u);
   const r=VID.rec, m=r&&r.stopping&&r.meta;
-  if(m){
-    cx.textAlign='center'; cx.lineWidth=6*u; cx.strokeStyle='rgba(0,0,0,.6)';
-    const big=m.p===null||m.p<0?'ROUND NUL':m.k?`${m.k.toUpperCase()} FINISH`:`+${m.pts}`;
-    cx.font=`700 ${70*u}px ${F}`; cx.fillStyle=m.p>=0?VCOL[m.p]:'#fff'; cx.strokeText(big,W/2,H*.42); cx.fillText(big,W/2,H*.42);
-    if(m.p>=0){ const s=`${m.n[m.p]} +${m.pts}`; cx.font=`700 ${40*u}px ${F}`; cx.fillStyle='#fff'; cx.strokeText(s,W/2,H*.42+72*u); cx.fillText(s,W/2,H*.42+72*u); }
-  }
+  if(m) vBanner(cx,W,H,u,m.p,m.k,m.pts,m.n);
+}
+/* bandeau du bas : pseudo et score de chaque joueur, sa toupie dessous, le round au milieu */
+function vBar(cx,W,H,u,n,bl,s,label){
+  const a=typeof LP==='function'?LP():0, b=1-a, bh=150*u, g=cx.createLinearGradient(0,H-bh,0,H);
+  g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(.45,'rgba(0,0,0,.55)'); g.addColorStop(1,'rgba(0,0,0,.82)'); cx.fillStyle=g; cx.fillRect(0,H-bh,W,bh);
+  cx.textBaseline='middle'; const y1=H-76*u, y2=H-34*u, x=26*u, gap=16*u;
+  const side=(p,al)=>{
+    const nm=String(n[p]||''), sc=String(s[p]), x0=al==='left'?x:W-x;
+    cx.textAlign=al; vTxt(cx,nm,x0,y1,vFit(cx,nm,W*.27,36*u,700),VCOL[p],4*u);
+    const wn=cx.measureText(nm).width, xs=al==='left'?x0+wn+gap:x0-wn-gap;
+    vTxt(cx,sc,xs,y1-2*u,`700 ${48*u}px ${VFT}`,'#fff',5*u);
+    if(bl&&bl[p]){ const t=String(bl[p]); vTxt(cx,t,x0,y2,vFit(cx,t,W*.4,24*u,600),'rgba(255,255,255,.85)',4*u); }
+  };
+  side(a,'left'); side(b,'right');
+  if(label){ cx.textAlign='center'; vTxt(cx,label,W/2,y1,vFit(cx,label,W*.18,22*u,600),'#fff',4*u); }
+}
+/* au point : le finish en grand, puis le joueur et ses points */
+function vBanner(cx,W,H,u,p,k,pts,n){
+  cx.textBaseline='middle'; cx.textAlign='center';
+  const big=p===null||p===undefined||p<0?'ROUND NUL':k?`${String(k).toUpperCase()} FINISH`:`+${pts||0}`;
+  vTxt(cx,big,W/2,H*.4,vFit(cx,big,W*.92,76*u,700),p>=0?VCOL[p]:'#fff',7*u);
+  if(p>=0){ const t=`${n[p]} +${pts||0}`; vTxt(cx,t,W/2,H*.4+78*u,vFit(cx,t,W*.9,42*u,700),'#fff',6*u); }
 }
 
 /* ----- affichage dans l'arène ----- */
@@ -222,7 +247,7 @@ function vidMount(){
         v.src=vUrl(c); const p=v.play(); if(p&&p.catch) p.catch(()=>{});
       }else{
         w.innerHTML='<video class="vlv" muted playsinline autoplay></video><span class="vrec" id="vrec" hidden>REC</span>';
-        const v=w.querySelector('video'); v.muted=true; v.srcObject=VID.stream; v.classList.toggle('mir',VCFG.cam==='user');
+        const v=w.querySelector('video'); v.muted=true; v.srcObject=VID.stream; v.classList.toggle('mir',VID.face==='user');
         const p=v.play(); if(p&&p.catch) p.catch(()=>{});
       }
     }
@@ -324,19 +349,28 @@ async function vidGallery(){
   const tot=L.reduce((s,c)=>s+(c.size||0),0), todo=L.filter(c=>!c.sh).slice(0,10), sent=L.filter(c=>c.sh);
   const q=a=>JSON.stringify(a.map(c=>c.id)).replace(/"/g,"'");
   const rows=L.map(c=>`<div class="vcard"><button class="vth" onclick="vidPlay('${c.id}')" aria-label="Voir la vidéo">${/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(c.th||'')?`<img src="${c.th}" alt="" loading="lazy">`:`<video muted playsinline preload="metadata" src="${vUrl(c)}#t=0.5"></video>`}<span aria-hidden="true">▶</span></button><div class="vinf"><b>${c.hl?'<i class="vhlt">Highlight</i> ':''}${esc(c.n[0])} ${c.s[0]} – ${c.s[1]} ${esc(c.n[1])}</b><small>${vDesc(c)}</small></div><div class="vbt"><button class="chip" onclick="vidShare(['${c.id}'])">Photos${c.sh?' ✓':''}</button><button class="chip dng" onclick="vidDel('${c.id}',this)">Supprimer</button></div></div>`).join('');
-  shOpen(`<div class="fwrap" id="vgal"><div class="fh"><h2>Mes vidéos</h2><button class="chip sq" onclick="vidGalClose()" aria-label="Fermer">✕</button></div>
+  const nu=L.filter(c=>!c.sh).length;
+  shOpen(`<div class="fwrap" id="vgal"><div class="fh"><h2>Mes vidéos</h2>${L.length?`<button class="chip dng vda" onclick="vidDelAll(this)" data-cf="${nu?`Confirmer ? ${nu} pas dans Photos`:'Confirmer ?'}">Tout supprimer</button>`:''}<button class="chip sq" onclick="vidGalClose()" aria-label="Fermer">✕</button></div>
     <div class="fhelp">${L.length?`${L.length} vidéo${L.length>1?'s':''} · ${vMo(tot)}. <b>Photos</b> ouvre le partage de l'iPhone : choisis « Enregistrer la vidéo ». ✓ = déjà envoyée.`:'Aucune vidéo pour l\'instant. Active la vidéo et lance un match : chaque round est filmé.'}</div>
     <div class="vlist">${rows}</div>
-    ${L.length?`<div class="fact vfa">${todo.length?`<button class="go sm" onclick="vidShare(${q(todo)})">Envoyer ${todo.length>1?'les '+todo.length+' vidéos':'la vidéo'} pas encore dans Photos</button>`:''}${sent.length?`<button class="chip dng" onclick="vidDelSent(this)">Supprimer les ${sent.length} vidéo${sent.length>1?'s':''} déjà envoyée${sent.length>1?'s':''}</button>`:''}</div>`:''}</div>`);
+    ${L.length?`<div class="fact vfa">${todo.length?`<button class="go sm" onclick="vidShare(${q(todo)})">Envoyer ${todo.length>1?'les '+todo.length+' vidéos':'la vidéo'} pas encore dans Photos</button>`:''}${sent.length&&sent.length<L.length?`<button class="chip dng" onclick="vidDelSent(this)">Supprimer ${sent.length>1?'les '+sent.length+' vidéos déjà envoyées':'la vidéo déjà envoyée'}</button>`:''}</div>`:''}</div>`);
 }
 function vidGalClose(){ vFree(c=>G&&c.mk===VID.mk); fmClose(); }
-function vAsk(btn){ if(btn.dataset.ok&&Date.now()-btn.dataset.ok<3500) return true; btn.dataset.ok=Date.now(); btn.dataset.txt=btn.textContent; btn.textContent='Confirmer ?'; setTimeout(()=>{ if(btn.isConnected&&btn.dataset.txt){ btn.textContent=btn.dataset.txt; delete btn.dataset.ok; } },3500); return false; }
+function vAsk(btn){ if(btn.dataset.ok&&Date.now()-btn.dataset.ok<3500) return true; btn.dataset.ok=Date.now(); btn.dataset.txt=btn.textContent; btn.textContent=btn.dataset.cf||'Confirmer ?'; setTimeout(()=>{ if(btn.isConnected&&btn.dataset.txt){ btn.textContent=btn.dataset.txt; delete btn.dataset.ok; } },3500); return false; }
 async function vidDel(id,btn){
   if(btn&&!vAsk(btn)) return;
   const c=VID.cache[id]; if(c&&c._u){ try{ URL.revokeObjectURL(c._u); }catch(e){} }
   delete VID.cache[id]; if(VID.last&&VID.last.id===id) VID.last=null;
   try{ await vDel(id); }catch(e){}
   if(document.getElementById('vgal')) vidGallery(); else if(document.getElementById('vpw')) vidGallery();
+}
+/* tout supprimer : deux appuis (le second confirme), le nombre de vidéos pas encore dans Photos est rappelé */
+async function vidDelAll(btn){
+  if(!vAsk(btn)) return;
+  Object.values(VID.cache).forEach(c=>{ if(c._u){ try{ URL.revokeObjectURL(c._u); }catch(e){} } });
+  VID.cache={}; VID.last=null; VID.reopen=null;
+  try{ await vTx('readwrite',s=>s.clear()); }catch(e){ vidToast('La suppression n\'a pas marché : réessaie.'); }
+  vidGallery(); vidCount();
 }
 async function vidDelSent(btn){
   if(!vAsk(btn)) return;
@@ -520,21 +554,13 @@ function vHlDraw(h){
     cx.fillStyle='#000'; cx.fillRect(0,0,W,H);
     try{ cx.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh); }catch(e){}
     const after=v.currentTime>=sg.pt;
-    if(!c.inc){
-      /* score du round (avant puis après le point) et finish en grand au moment du point, comme le score incrusté */
-      const s=c.s.slice(); if(!after&&c.p>=0) s[c.p]=Math.max(0,s[c.p]-(c.pts||0));
-      const bh=96*u, g=cx.createLinearGradient(0,H-bh*1.7,0,H); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.78)'); cx.fillStyle=g; cx.fillRect(0,H-bh*1.7,W,bh*1.7);
-      const y=H-bh/2;
-      cx.textAlign='left'; vTxt(cx,`${c.n[a]}  ${s[a]}`,26*u,y,`700 ${36*u}px ${VFT}`,VCOL[a]);
-      cx.textAlign='right'; vTxt(cx,`${s[b]}  ${c.n[b]}`,W-26*u,y,`700 ${36*u}px ${VFT}`,VCOL[b]);
-      cx.textAlign='center'; vTxt(cx,`${c.bo?'M'+(c.mn||1)+' · ':''}ROUND ${c.round||1}`,W/2,y,`600 ${22*u}px ${VFT}`,'#fff');
-      if(after){
-        const big=c.p<0?'ROUND NUL':c.k?`${String(c.k).toUpperCase()} FINISH`:`+${c.pts||0}`;
-        vTxt(cx,big,W/2,H*.42,vFit(cx,big,W*.92,70*u,700),c.p>=0?VCOL[c.p]:'#fff',6*u);
-        if(c.p>=0){ const t=`${c.n[c.p]} +${c.pts||0}`; vTxt(cx,t,W/2,H*.42+72*u,vFit(cx,t,W*.9,40*u,700),'#fff',6*u); }
-      }
-    }
-    cx.textAlign='left'; vTxt(cx,'BEYBEYDUO · HIGHLIGHT',22*u,32*u,`600 ${20*u}px ${VFT}`,'rgba(255,255,255,.85)',4*u);
+    /* vidéo sans infos incrustées : bandeau (score avant puis après le point) ; dans tous les cas, le finish en grand sur la fin de l'extrait
+       (dans la vidéo du round, il n'apparaît qu'après l'appui, hors de l'extrait) */
+    if(!c.inc){ const s=c.s.slice(); if(!after&&c.p>=0) s[c.p]=Math.max(0,s[c.p]-(c.pts||0)); vBar(cx,W,H,u,c.n,c.b,s,`${c.bo?'M'+(c.mn||1)+' · ':''}ROUND ${c.round||1}`); }
+    if(after) vBanner(cx,W,H,u,c.p,c.k,c.pts,c.n);
+    /* « BEYBEYDUO » est déjà incrusté en haut à gauche des vidéos avec infos : HIGHLIGHT va en haut à droite */
+    if(!c.inc){ cx.textAlign='left'; vTxt(cx,'BEYBEYDUO',22*u,32*u,`600 ${20*u}px ${VFT}`,'rgba(255,255,255,.85)',4*u); }
+    cx.textAlign='right'; vTxt(cx,'HIGHLIGHT',W-22*u,32*u,`700 ${20*u}px ${VFT}`,'#f5b800',4*u);
     /* vignette de Mes vidéos : le dernier point du match */
     if(after&&!sg.shot&&v.currentTime>=sg.pt+.35){ sg.shot=true; const t=vThumb(h.cv,W,H); if(t) h.th=t; }
     return;
@@ -560,7 +586,9 @@ function vHlDraw(h){
   cx.textAlign='right'; vTxt(cx,`${c.n[a]}  ${s[a]}`,W/2-28*u,H*.64,vFit(cx,`${c.n[a]}  ${s[a]}`,W*.42,44*u,700),VCOL[a]);
   cx.textAlign='center'; vTxt(cx,'–',W/2,H*.64,`700 ${44*u}px ${VFT}`,'#fff');
   cx.textAlign='left'; vTxt(cx,`${s[b]}  ${c.n[b]}`,W/2+28*u,H*.64,vFit(cx,`${s[b]}  ${c.n[b]}`,W*.42,44*u,700),VCOL[b]);
-  cx.textAlign='center'; vTxt(cx,`${h.i+1} / ${h.L.length}`,W/2,H*.82,`600 ${24*u}px ${VFT}`,'rgba(255,255,255,.5)');
+  if(Array.isArray(c.b)){ cx.textAlign='right'; if(c.b[a]) vTxt(cx,String(c.b[a]),W/2-28*u,H*.64+46*u,vFit(cx,String(c.b[a]),W*.42,26*u,600),'rgba(255,255,255,.7)');
+    cx.textAlign='left'; if(c.b[b]) vTxt(cx,String(c.b[b]),W/2+28*u,H*.64+46*u,vFit(cx,String(c.b[b]),W*.42,26*u,600),'rgba(255,255,255,.7)'); }
+  cx.textAlign='center'; vTxt(cx,`${h.i+1} / ${h.L.length}`,W/2,H*.84,`600 ${24*u}px ${VFT}`,'rgba(255,255,255,.5)');
 }
 
 /* ----- réglages ----- */
@@ -573,9 +601,10 @@ function vidOptsUI(){
   const seg=(k,list,cur)=>'<div class="frame">'+list.map(([v,l])=>`<button class="${String(cur)===String(v)?'on':''}" onclick="vidSet('${k}','${v}')"><span>${l}</span></button>`).join('')+'</div>';
   setTimeout(vidCount,0);
   return '<div class="optl">Vidéo des rounds</div>'+seg('on',[['1','Activée'],['0','Désactivée']],VCFG.on?'1':'0')
-    +(VCFG.on?'<div class="op2"><div><div class="optl">Caméra</div>'+seg('cam',[['user','Avant'],['environment','Arrière']],VCFG.cam)+'</div><div><div class="optl">Son de la vidéo</div>'+seg('mic',[['1','Micro'],['0','Muet']],VCFG.mic?'1':'0')+'</div></div>'
-      +'<div class="op2"><div><div class="optl">Qualité</div>'+seg('q',[['720','720p'],['1080','1080p']],VCFG.q)+'</div><div><div class="optl">Score incrusté</div>'+seg('inc',[['1','Oui'],['0','Non']],VCFG.inc?'1':'0')+'</div></div>':'')
-    +'<div class="mut note">La caméra filme chaque round, du 3, 2, 1 jusqu\'à 2 secondes après le point, puis le ralenti passe à l\'écran. Pour le mettre dans l\'app Photos : touche <b>Photos</b>, puis « Enregistrer la vidéo ». Avant = la caméra côté écran, face aux joueurs.</div>'
+    +(VCFG.on?'<div class="op2"><div><div class="optl">Caméra, grand écran</div>'+seg('cam',[['user','Avant'],['environment','Arrière']],VCFG.cam)+'</div><div><div class="optl">Caméra, écran extérieur</div>'+seg('camx',[['user','Avant'],['environment','Arrière']],VCFG.camx)+'</div></div>'
+      +'<div class="op2"><div><div class="optl">Son de la vidéo</div>'+seg('mic',[['1','Micro'],['0','Muet']],VCFG.mic?'1':'0')+'</div><div><div class="optl">Qualité</div>'+seg('q',[['720','720p'],['1080','1080p']],VCFG.q)+'</div></div>'
+      +'<div class="optl">Infos sur la vidéo</div>'+seg('inc',[['1','Oui'],['0','Non']],VCFG.inc?'1':'0'):'')
+    +'<div class="mut note">La caméra filme chaque round, du 3, 2, 1 jusqu\'à 2 secondes après le point, puis le ralenti passe à l\'écran. <b>Infos sur la vidéo</b> : les pseudos, les toupies et le score sont incrustés pendant le round, puis le finish en grand à la fin (aussi dans Photos). Pour le mettre dans l\'app Photos : touche <b>Photos</b>, puis « Enregistrer la vidéo ». Grand écran : Avant = la caméra de l\'écran intérieur, face aux joueurs. Écran extérieur : Arrière = la caméra principale, la meilleure ; l\'appli change de caméra toute seule quand tu plies ou déplies le téléphone, entre deux rounds.</div>'
     +'<div class="frame"><button onclick="vidGallery()"><span>Mes vidéos</span><small id="vcount"></small></button></div>';
 }
 async function vidCount(){ const e=document.getElementById('vcount'); if(!e) return; try{ const n=await vCnt(); e.textContent=n?String(n):''; }catch(x){} }
